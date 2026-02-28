@@ -212,9 +212,10 @@ export class Car {
     const localX = (this.col - 1) * TILE_SIZE;
     const localZ = (this.row - 1) * TILE_SIZE;
 
-    const pos = new THREE.Vector3(localX, 0.02, localZ);
+    // Car sits slightly above the tile surface (Y=0 is tile plane, +Y is outward)
+    const pos = new THREE.Vector3(localX, 0.15, localZ);
 
-    // Transform to cube face world position
+    // Apply same transform as renderer: rotate face group, then translate
     const faceQuat = getFaceQuaternion(this.face);
     const faceOffset = getFaceOffset(this.face);
 
@@ -223,11 +224,12 @@ export class Car {
 
     this.mesh.position.lerp(pos, 0.15);
 
-    // Orient car in heading direction
+    // Orient car: heading rotation in local face space, then face rotation
     const headingAngle = dirToAngle(this.heading);
-    const targetQuat = new THREE.Quaternion()
-      .setFromEuler(new THREE.Euler(0, headingAngle, 0))
-      .premultiply(faceQuat);
+    const headingQuat = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(0, headingAngle, 0)
+    );
+    const targetQuat = headingQuat.premultiply(faceQuat);
     this.mesh.quaternion.slerp(targetQuat, 0.15);
   }
 
@@ -269,25 +271,31 @@ function dirToAngle(d: Dir): number {
   }
 }
 
+/**
+ * Must match cubeRenderer.ts face group rotations exactly.
+ * Renderer builds tiles flat in XZ (Y up = outward normal),
+ * then rotates the face group.
+ */
 function getFaceQuaternion(face: FaceId): THREE.Quaternion {
   const q = new THREE.Quaternion();
   switch (face) {
-    case "front":
-      break; // identity
-    case "back":
-      q.setFromEuler(new THREE.Euler(0, Math.PI, 0));
-      break;
     case "top":
-      q.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      // No rotation — Y already up
       break;
     case "bottom":
+      q.setFromEuler(new THREE.Euler(Math.PI, 0, 0));
+      break;
+    case "front":
+      q.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      break;
+    case "back":
       q.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
       break;
     case "right":
-      q.setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+      q.setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2));
       break;
     case "left":
-      q.setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
+      q.setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
       break;
   }
   return q;
@@ -295,14 +303,14 @@ function getFaceQuaternion(face: FaceId): THREE.Quaternion {
 
 function getFaceOffset(face: FaceId): THREE.Vector3 {
   switch (face) {
-    case "front":
-      return new THREE.Vector3(0, 0, HALF);
-    case "back":
-      return new THREE.Vector3(0, 0, -HALF);
     case "top":
       return new THREE.Vector3(0, HALF, 0);
     case "bottom":
       return new THREE.Vector3(0, -HALF, 0);
+    case "front":
+      return new THREE.Vector3(0, 0, HALF);
+    case "back":
+      return new THREE.Vector3(0, 0, -HALF);
     case "right":
       return new THREE.Vector3(HALF, 0, 0);
     case "left":
