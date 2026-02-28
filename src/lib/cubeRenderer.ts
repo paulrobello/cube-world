@@ -3,68 +3,42 @@ import { CubeState } from "./cubeState";
 import { FaceId } from "./types";
 import { buildTileMesh } from "./tileBuilder";
 
-const CUBE_SIZE = 3; // 3x3 tiles per face
 const TILE_SIZE = 1;
-const HALF = (CUBE_SIZE * TILE_SIZE) / 2;
-
-/** Face placement: position offset and rotation to place tiles on cube faces */
-const FACE_CONFIG: Record<
-  FaceId,
-  { position: THREE.Vector3; rotation: THREE.Euler }
-> = {
-  front: {
-    position: new THREE.Vector3(0, 0, HALF),
-    rotation: new THREE.Euler(0, 0, 0),
-  },
-  back: {
-    position: new THREE.Vector3(0, 0, -HALF),
-    rotation: new THREE.Euler(0, Math.PI, 0),
-  },
-  top: {
-    position: new THREE.Vector3(0, HALF, 0),
-    rotation: new THREE.Euler(-Math.PI / 2, 0, 0),
-  },
-  bottom: {
-    position: new THREE.Vector3(0, -HALF, 0),
-    rotation: new THREE.Euler(Math.PI / 2, 0, 0),
-  },
-  right: {
-    position: new THREE.Vector3(HALF, 0, 0),
-    rotation: new THREE.Euler(0, Math.PI / 2, 0),
-  },
-  left: {
-    position: new THREE.Vector3(-HALF, 0, 0),
-    rotation: new THREE.Euler(0, -Math.PI / 2, 0),
-  },
-};
+const HALF = 1.5; // half of 3*TILE_SIZE
 
 export class CubeRenderer {
   group: THREE.Group;
-  private tileGroups: Map<string, THREE.Group> = new Map();
+  private tileGroups: THREE.Group[] = [];
 
   constructor() {
     this.group = new THREE.Group();
-    // Add subtle wireframe cube for edges
-    const edgeGeo = new THREE.BoxGeometry(
-      CUBE_SIZE * TILE_SIZE,
-      CUBE_SIZE * TILE_SIZE,
-      CUBE_SIZE * TILE_SIZE
-    );
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0x333333 });
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(edgeGeo),
-      edgeMat
-    );
-    this.group.add(edges);
   }
 
   /** Rebuild all tile meshes from state */
   rebuild(state: CubeState): void {
     // Remove old tiles
-    for (const [, g] of this.tileGroups) {
+    for (const g of this.tileGroups) {
       this.group.remove(g);
     }
-    this.tileGroups.clear();
+    this.tileGroups = [];
+
+    // Add subtle wireframe cube for reference
+    // Remove old edges first
+    const oldEdges = this.group.getObjectByName("cubeEdges");
+    if (oldEdges) this.group.remove(oldEdges);
+
+    const edgeGeo = new THREE.BoxGeometry(3, 3, 3);
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: 0x333333,
+      transparent: true,
+      opacity: 0.3,
+    });
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(edgeGeo),
+      edgeMat
+    );
+    edges.name = "cubeEdges";
+    this.group.add(edges);
 
     const faces: FaceId[] = [
       "front",
@@ -74,8 +48,8 @@ export class CubeRenderer {
       "left",
       "right",
     ];
+
     for (const faceId of faces) {
-      const config = FACE_CONFIG[faceId];
       const grid = state.faces[faceId];
 
       for (let row = 0; row < 3; row++) {
@@ -83,21 +57,51 @@ export class CubeRenderer {
           const tile = grid[row][col];
           const tileMesh = buildTileMesh(tile);
 
-          // Position tile within the face
-          const faceGroup = new THREE.Group();
-          // Local offset: center of 3x3 grid
+          // Local position within the face: col goes right, row goes down
           const localX = (col - 1) * TILE_SIZE;
           const localZ = (row - 1) * TILE_SIZE;
+
+          // Create a group for this tile on the face
+          const tileGroup = new THREE.Group();
+
+          // Position tile at its local offset on the face plane
+          // Tiles are built lying flat (plane in XZ), so we position in XZ
           tileMesh.position.set(localX, 0, localZ);
-          faceGroup.add(tileMesh);
+          tileGroup.add(tileMesh);
 
-          // Place face on cube
-          faceGroup.position.copy(config.position);
-          faceGroup.rotation.copy(config.rotation);
+          // Now transform the whole group to sit on the correct cube face
+          // Each face: translate out by HALF along the face normal, then rotate
+          switch (faceId) {
+            case "front":
+              // Front face: tiles face +Z
+              tileGroup.position.set(0, 0, HALF);
+              // No rotation needed — tiles already face up, we want them facing +Z
+              tileGroup.rotation.set(Math.PI / 2, 0, 0);
+              break;
+            case "back":
+              tileGroup.position.set(0, 0, -HALF);
+              tileGroup.rotation.set(-Math.PI / 2, 0, Math.PI);
+              break;
+            case "top":
+              tileGroup.position.set(0, HALF, 0);
+              // Tiles already face up, perfect
+              break;
+            case "bottom":
+              tileGroup.position.set(0, -HALF, 0);
+              tileGroup.rotation.set(Math.PI, 0, 0);
+              break;
+            case "right":
+              tileGroup.position.set(HALF, 0, 0);
+              tileGroup.rotation.set(0, 0, -Math.PI / 2);
+              break;
+            case "left":
+              tileGroup.position.set(-HALF, 0, 0);
+              tileGroup.rotation.set(0, 0, Math.PI / 2);
+              break;
+          }
 
-          const key = `${faceId}-${row}-${col}`;
-          this.tileGroups.set(key, faceGroup);
-          this.group.add(faceGroup);
+          this.tileGroups.push(tileGroup);
+          this.group.add(tileGroup);
         }
       }
     }
