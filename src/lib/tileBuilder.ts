@@ -40,7 +40,7 @@ export function buildTileMesh(tile: Tile): THREE.Group {
 
 function createBasePlane(color: number): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE);
-  const mat = new THREE.MeshLambertMaterial({ color });
+  const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
   return mesh;

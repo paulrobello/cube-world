@@ -6,111 +6,91 @@ import { buildTileMesh } from "./tileBuilder";
 const TILE_SIZE = 1;
 const HALF = 1.5;
 
+/**
+ * For each face:
+ * 1. Build tiles flat in XZ plane (y=0 is surface)
+ * 2. Put them all in a face group
+ * 3. Rotate + translate the face group to sit on the cube
+ */
 export class CubeRenderer {
   group: THREE.Group;
-  private faceGroups: THREE.Group[] = [];
 
   constructor() {
     this.group = new THREE.Group();
   }
 
   rebuild(state: CubeState): void {
-    // Clear everything
-    while (this.group.children.length > 0) {
-      this.group.remove(this.group.children[0]);
-    }
-    this.faceGroups = [];
+    // Clear
+    this.group.clear();
 
-    // Wireframe cube
+    // Wireframe
     const edgeGeo = new THREE.BoxGeometry(3, 3, 3);
-    const edgeMat = new THREE.LineBasicMaterial({
-      color: 0x333333,
-      transparent: true,
-      opacity: 0.3,
-    });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x444444 });
     this.group.add(
       new THREE.LineSegments(new THREE.EdgesGeometry(edgeGeo), edgeMat)
     );
 
     const faces: FaceId[] = [
-      "front",
-      "back",
       "top",
       "bottom",
-      "left",
+      "front",
+      "back",
       "right",
+      "left",
     ];
 
     for (const faceId of faces) {
-      const faceGroup = this.buildFace(state, faceId);
-      this.faceGroups.push(faceGroup);
+      const faceGroup = new THREE.Group();
+
+      // Place all 9 tiles flat in XZ, centered at origin
+      const grid = state.faces[faceId];
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          const tile = grid[row][col];
+          const mesh = buildTileMesh(tile);
+          mesh.position.set((col - 1) * TILE_SIZE, 0, (row - 1) * TILE_SIZE);
+          faceGroup.add(mesh);
+        }
+      }
+
+      // Now rotate and position the face group to sit on the cube.
+      // After building, tiles are in XZ with +Y as "up" (outward normal).
+      // We need to:
+      //   1. Rotate the group so +Y points outward for that face
+      //   2. Translate along that outward direction by HALF
+      switch (faceId) {
+        case "top":
+          // +Y already up, just translate
+          faceGroup.position.set(0, HALF, 0);
+          break;
+        case "bottom":
+          // Flip: +Y should point -Y (rotate 180° around X)
+          faceGroup.rotation.set(Math.PI, 0, 0);
+          faceGroup.position.set(0, -HALF, 0);
+          break;
+        case "front":
+          // +Y should point +Z: rotate -90° around X
+          faceGroup.rotation.set(-Math.PI / 2, 0, 0);
+          faceGroup.position.set(0, 0, HALF);
+          break;
+        case "back":
+          // +Y should point -Z: rotate +90° around X, then 180° around Z to keep text readable
+          faceGroup.rotation.set(Math.PI / 2, 0, 0);
+          faceGroup.position.set(0, 0, -HALF);
+          break;
+        case "right":
+          // +Y should point +X: rotate +90° around Z
+          faceGroup.rotation.set(0, 0, -Math.PI / 2);
+          faceGroup.position.set(HALF, 0, 0);
+          break;
+        case "left":
+          // +Y should point -X: rotate -90° around Z
+          faceGroup.rotation.set(0, 0, Math.PI / 2);
+          faceGroup.position.set(-HALF, 0, 0);
+          break;
+      }
+
       this.group.add(faceGroup);
     }
-  }
-
-  private buildFace(state: CubeState, faceId: FaceId): THREE.Group {
-    const grid = state.faces[faceId];
-    const face = new THREE.Group();
-
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) {
-        const tile = grid[row][col];
-        const tileMesh = buildTileMesh(tile);
-
-        // Compute world position directly on the cube surface
-        const localX = (col - 1) * TILE_SIZE;
-        const localY = (row - 1) * TILE_SIZE;
-
-        const pos = new THREE.Vector3();
-        const quat = new THREE.Quaternion();
-
-        switch (faceId) {
-          case "top":
-            // Y+ face: tiles lie flat, normal up
-            pos.set(localX, HALF, -localY);
-            // No rotation needed
-            break;
-          case "bottom":
-            // Y- face: tiles face down
-            pos.set(localX, -HALF, localY);
-            quat.setFromEuler(new THREE.Euler(Math.PI, 0, 0));
-            break;
-          case "front":
-            // Z+ face
-            pos.set(localX, -localY, HALF);
-            quat.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-            break;
-          case "back":
-            // Z- face
-            pos.set(-localX, -localY, -HALF);
-            quat.setFromEuler(new THREE.Euler(Math.PI / 2, 0, Math.PI));
-            break;
-          case "right":
-            // X+ face
-            pos.set(HALF, -localY, -localX);
-            quat.setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
-            // Need to also rotate around the new up to orient tiles
-            const rq = new THREE.Quaternion().setFromEuler(
-              new THREE.Euler(-Math.PI / 2, -Math.PI / 2, 0)
-            );
-            quat.copy(rq);
-            break;
-          case "left":
-            // X- face
-            pos.set(-HALF, -localY, localX);
-            const lq = new THREE.Quaternion().setFromEuler(
-              new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0)
-            );
-            quat.copy(lq);
-            break;
-        }
-
-        tileMesh.position.copy(pos);
-        tileMesh.quaternion.copy(quat);
-        face.add(tileMesh);
-      }
-    }
-
-    return face;
   }
 }
