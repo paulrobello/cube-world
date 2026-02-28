@@ -224,12 +224,15 @@ export class Car {
 
     this.mesh.position.lerp(pos, 0.15);
 
-    // Orient car: heading rotation in local face space, then face rotation
+    // Orient car: face rotation first, then heading in local space
+    // faceQuat rotates from flat (Y-up) to the face normal
+    // headingQuat rotates around local Y (the outward normal) for driving direction
     const headingAngle = dirToAngle(this.heading);
     const headingQuat = new THREE.Quaternion().setFromEuler(
       new THREE.Euler(0, headingAngle, 0)
     );
-    const targetQuat = headingQuat.premultiply(faceQuat);
+    // Apply: first heading (local), then face transform (world)
+    const targetQuat = faceQuat.clone().multiply(headingQuat);
     this.mesh.quaternion.slerp(targetQuat, 0.15);
   }
 
