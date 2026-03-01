@@ -10,12 +10,13 @@ const HALF = 1.5;
 export class Car {
   mesh: THREE.Group;
   crashed = false;
+  laps = 0;
 
   // Path following
   private pathIndex = 0;
-  private progress = 0; // 0-1 between current and next path node
-  private speed = 1.0; // path nodes per second
-  private direction = 1; // 1 = forward, -1 = backward along path
+  private progress = 0;
+  private speed = 1.0;
+  private direction = 1;
 
   constructor() {
     this.mesh = this.buildCar();
@@ -84,13 +85,15 @@ export class Car {
       this.progress -= 1;
       this.pathIndex += this.direction;
 
-      // Bounce at ends
+      // Bounce at ends (each bounce = half lap, 2 bounces = 1 lap)
       if (this.pathIndex >= path.length - 1) {
         this.pathIndex = path.length - 2;
         this.direction = -1;
+        this.laps += 0.5;
       } else if (this.pathIndex <= 0) {
         this.pathIndex = 1;
         this.direction = 1;
+        this.laps += 0.5;
       }
     }
 
@@ -190,6 +193,7 @@ export class Car {
     this.progress = 0;
     this.direction = 1;
     this.crashed = false;
+    this.laps = 0;
   }
 }
 

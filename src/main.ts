@@ -120,6 +120,13 @@ function animate(): void {
 
   car.update(dt, cubeState);
 
+  // Regenerate world after 3 laps
+  if (car.laps >= 3) {
+    cubeState.regenerate();
+    cubeRenderer.rebuild(cubeState);
+    car.reset();
+  }
+
   updateCamera();
   controls.update();
   renderer.render(scene, camera);
