@@ -5,6 +5,8 @@ export type CameraMode = "follow" | "topdown" | "cinematic" | "hood";
 export class CameraController {
   mode: CameraMode = "follow";
   private cinematicAngle = 0;
+  private lastCarPos = new THREE.Vector3();
+  private smoothMoveDir = new THREE.Vector3(0, 0, 1);
 
   private camera: THREE.PerspectiveCamera;
 
@@ -18,12 +20,18 @@ export class CameraController {
     carQuat: THREE.Quaternion,
     cameraDistance: number
   ): void {
+    // Track movement direction for hood cam
+    const delta = carPos.clone().sub(this.lastCarPos);
+    if (delta.lengthSq() > 0.00001) {
+      this.smoothMoveDir.lerp(delta.normalize(), 0.1).normalize();
+    }
+    this.lastCarPos.copy(carPos);
     switch (this.mode) {
       case "follow":
         this.updateFollow(carPos, cameraDistance);
         break;
       case "topdown":
-        this.updateTopDown(cameraDistance);
+        this.updateTopDown(carPos, cameraDistance);
         break;
       case "cinematic":
         this.updateCinematic(dt, cameraDistance);
@@ -48,8 +56,10 @@ export class CameraController {
     this.camera.lookAt(0, 0, 0);
   }
 
-  private updateTopDown(dist: number): void {
-    const target = new THREE.Vector3(0, dist, 0.01);
+  private updateTopDown(carPos: THREE.Vector3, dist: number): void {
+    // Position camera above the car along its face normal (outward from cube center)
+    const normal = carPos.clone().normalize();
+    const target = normal.multiplyScalar(dist);
     this.camera.position.lerp(target, 0.03);
     this.camera.lookAt(0, 0, 0);
   }
@@ -65,15 +75,23 @@ export class CameraController {
     this.camera.lookAt(0, 0, 0);
   }
 
-  private updateHood(carPos: THREE.Vector3, carQuat: THREE.Quaternion): void {
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(carQuat);
-    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(carQuat);
-    // Position above and slightly ahead of the car
+  private updateHood(carPos: THREE.Vector3, _carQuat: THREE.Quaternion): void {
+    // Use face normal as "up" and actual movement direction as "forward"
+    const up = carPos.clone().normalize();
+    const forward = this.smoothMoveDir.clone();
+    // Remove any component along the normal so forward is tangent to the face
+    forward.sub(up.clone().multiplyScalar(forward.dot(up))).normalize();
+
+    // Position: above the car, slightly behind
     const camPos = carPos.clone()
-      .add(up.clone().multiplyScalar(0.35))
-      .add(forward.clone().multiplyScalar(0.15));
+      .add(up.clone().multiplyScalar(0.3))
+      .add(forward.clone().multiplyScalar(-0.1));
     this.camera.position.lerp(camPos, 0.12);
-    const lookTarget = this.camera.position.clone().add(forward.clone().multiplyScalar(2));
+
+    // Look ahead along the road
+    const lookTarget = carPos.clone()
+      .add(up.clone().multiplyScalar(0.15))
+      .add(forward.clone().multiplyScalar(1.5));
     this.camera.lookAt(lookTarget);
   }
 }
