@@ -156,9 +156,9 @@ function createRoadTurn(): THREE.Group {
     const a0 = Math.PI - (Math.PI / 2) * (i / segments);
     const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / segments);
     const amid = (a0 + a1) / 2;
-    const arcLen = arcR * Math.abs(a1 - a0) + 0.01;
+    const arcLen = arcR * Math.abs(a1 - a0);
     const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.05, 0.04, arcLen),
+      new THREE.BoxGeometry(0.03, 0.04, arcLen),
       dividerMat
     );
     seg.position.set(
