@@ -123,10 +123,10 @@ function createRoadStraight(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555));
   // Center line
-  const dividerGeo = new THREE.BoxGeometry(0.05, 0.04, 0.7);
+  const dividerGeo = new THREE.BoxGeometry(0.05, 0.015, 0.7);
   const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const divider = new THREE.Mesh(dividerGeo, dividerMat);
-  divider.position.set(0, 0.02, 0);
+  divider.position.set(0, 0.008, 0);
   g.add(divider);
   // Curbs
   for (const x of [-0.42, 0.42]) {
@@ -158,14 +158,13 @@ function createRoadTurn(): THREE.Group {
     const amid = (a0 + a1) / 2;
     const arcLen = arcR * Math.abs(a1 - a0) * 0.5;
     const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.03, 0.04, arcLen),
+      new THREE.BoxGeometry(0.03, 0.015, arcLen),
       dividerMat
     );
     seg.position.set(
       arcCX + arcR * Math.cos(amid),
-      0.02,
-      arcCZ + arcR * Math.sin(amid)
-    );
+      0.008,
+      arcCZ + arcR * Math.sin(amid));
     seg.rotation.y = -(amid - Math.PI / 2);
     g.add(seg);
   }
