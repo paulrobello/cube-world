@@ -507,35 +507,41 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     grids[node.face][node.row][node.col] = tile;
   }
 
-  // Upgrade center tile to T or 4-way intersection ONLY when enough adjacent roads exist
+  // Upgrade any straight road tile to T or 4-way intersection when enough adjacent straight roads exist
   for (const f of faces) {
-    const center = grids[f][1][1];
-    if (!center.type.startsWith("road-")) continue;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const tile = grids[f][r][c];
+        if (tile.type !== "road-straight") continue;
 
-    // Check neighbors — only allow intersections if no adjacent turns
-    const types = [grids[f][0][1].type, grids[f][2][1].type, grids[f][1][0].type, grids[f][1][2].type];
-    const hasTurn = types.some(t => t === "road-turn");
-    if (hasTurn) continue; // turns clash visually with intersections
+        // Get neighbor types (out of bounds = not road)
+        const getType = (nr: number, nc: number) =>
+          nr >= 0 && nr < 3 && nc >= 0 && nc < 3 ? grids[f][nr][nc].type : "";
 
-    const isStraight = (t: string) => t === "road-straight";
-    const hasNorth = isStraight(grids[f][0][1].type);
-    const hasSouth = isStraight(grids[f][2][1].type);
-    const hasWest = isStraight(grids[f][1][0].type);
-    const hasEast = isStraight(grids[f][1][2].type);
-    const roadCount = [hasNorth, hasSouth, hasWest, hasEast].filter(Boolean).length;
+        const nTypes = [getType(r-1, c), getType(r+1, c), getType(r, c-1), getType(r, c+1)];
+        // Skip if any adjacent tile is a turn (clashes visually)
+        if (nTypes.some(t => t === "road-turn")) continue;
 
-    if (roadCount >= 4) {
-      grids[f][1][1] = { type: "road-cross", rotation: 0 };
-    } else if (roadCount >= 3) {
-      // T-tile at rot=0: straight along Z (N-S) + branch to +X (E). Missing: west.
-      let rot = 0;
-      if (!hasWest) rot = 0;
-      else if (!hasEast) rot = 180;
-      else if (!hasNorth) rot = 90;
-      else if (!hasSouth) rot = 270;
-      grids[f][1][1] = { type: "road-tee", rotation: rot };
+        const isStraight = (t: string) => t === "road-straight" || t === "road-tee" || t === "road-cross";
+        const hasNorth = isStraight(getType(r-1, c));
+        const hasSouth = isStraight(getType(r+1, c));
+        const hasWest = isStraight(getType(r, c-1));
+        const hasEast = isStraight(getType(r, c+1));
+        const roadCount = [hasNorth, hasSouth, hasWest, hasEast].filter(Boolean).length;
+
+        if (roadCount >= 4) {
+          grids[f][r][c] = { type: "road-cross", rotation: 0 };
+        } else if (roadCount >= 3) {
+          // T-tile at rot=0: straight N-S + branch E. Missing: west.
+          let rot = 0;
+          if (!hasWest) rot = 0;
+          else if (!hasEast) rot = 180;
+          else if (!hasNorth) rot = 90;
+          else if (!hasSouth) rot = 270;
+          grids[f][r][c] = { type: "road-tee", rotation: rot };
+        }
+      }
     }
-    // roadCount <= 2: leave as-is (normal road tile from the path)
   }
 
   return grids;
