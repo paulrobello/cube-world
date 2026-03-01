@@ -115,6 +115,75 @@ function animate(): void {
 
 animate();
 
+// === Controls Panel ===
+const panel = document.createElement("div");
+panel.style.cssText = `
+  position: fixed; top: 12px; right: 12px; z-index: 100;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(8px);
+  border-radius: 10px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  font-family: system-ui, sans-serif; font-size: 13px; color: #eee;
+  user-select: none;
+`;
+
+function makeBtn(label: string, onClick: () => void): HTMLButtonElement {
+  const btn = document.createElement("button");
+  btn.textContent = label;
+  btn.style.cssText = `
+    background: rgba(255,255,255,0.12); color: #eee; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px;
+    transition: background 0.15s;
+  `;
+  btn.addEventListener("mouseenter", () => btn.style.background = "rgba(255,255,255,0.25)");
+  btn.addEventListener("mouseleave", () => btn.style.background = "rgba(255,255,255,0.12)");
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+const title = document.createElement("div");
+title.textContent = "🌍 Cube World";
+title.style.cssText = "font-weight: 600; font-size: 14px; margin-bottom: 2px;";
+panel.appendChild(title);
+
+// Day/Night controls
+const dnLabel = document.createElement("div");
+dnLabel.textContent = "Day / Night";
+dnLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;";
+panel.appendChild(dnLabel);
+
+const dnRow = document.createElement("div");
+dnRow.style.cssText = "display: flex; gap: 4px;";
+
+const btnCycle = makeBtn("🔄 Cycle", () => { environment.mode = "cycle"; updateActiveBtn(); });
+const btnDay = makeBtn("☀️ Day", () => { environment.mode = "day"; updateActiveBtn(); });
+const btnNight = makeBtn("🌙 Night", () => { environment.mode = "night"; updateActiveBtn(); });
+dnRow.append(btnCycle, btnDay, btnNight);
+panel.appendChild(dnRow);
+
+function updateActiveBtn() {
+  const active = "background: rgba(100,180,255,0.35); border-color: rgba(100,180,255,0.6);";
+  const inactive = "background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2);";
+  btnCycle.style.cssText = btnCycle.style.cssText.replace(/background:.*?;.*?border-color:.*?;/, environment.mode === "cycle" ? active : inactive);
+  btnDay.style.cssText = btnDay.style.cssText.replace(/background:.*?;.*?border-color:.*?;/, environment.mode === "day" ? active : inactive);
+  btnNight.style.cssText = btnNight.style.cssText.replace(/background:.*?;.*?border-color:.*?;/, environment.mode === "night" ? active : inactive);
+}
+updateActiveBtn();
+
+// Actions
+const actLabel = document.createElement("div");
+actLabel.textContent = "Actions";
+actLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
+panel.appendChild(actLabel);
+
+panel.appendChild(makeBtn("🔀 Regenerate World", () => {
+  cubeState.regenerate();
+  resetTileTracking();
+  cubeRenderer.rebuild(cubeState);
+  car.reset();
+}));
+
+document.body.appendChild(panel);
+
 // Resize
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;

@@ -163,6 +163,9 @@ export class Environment {
     return cloud;
   }
 
+  // "cycle" = auto, "day" = forced day, "night" = forced night
+  mode: "cycle" | "day" | "night" = "cycle";
+
   /** Call every frame with elapsed time */
   update(
     dt: number,
@@ -171,7 +174,13 @@ export class Environment {
     dirLight: THREE.DirectionalLight,
     fillLight: THREE.DirectionalLight
   ): void {
-    this.dayTime = (elapsed % CYCLE_DURATION) / CYCLE_DURATION;
+    if (this.mode === "day") {
+      this.dayTime = 0; // noon
+    } else if (this.mode === "night") {
+      this.dayTime = 0.5; // midnight
+    } else {
+      this.dayTime = (elapsed % CYCLE_DURATION) / CYCLE_DURATION;
+    }
     // sunAngle: 0 at noon, PI at midnight
     const sunAngle = this.dayTime * Math.PI * 2;
     const dayFactor = Math.max(0, Math.cos(sunAngle)); // 1 at noon, 0 at dusk/dawn, 0 at night
