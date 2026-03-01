@@ -245,8 +245,11 @@ function animate(): void {
   if (!paused) {
     cameraCtrl.update(dt, carPos, car.currentTravelDir, car.currentFaceNormal, cameraDistance);
     car.mesh.visible = cameraCtrl.mode !== "hood";
-    controls.target.set(0, 0, 0);
-    controls.update();
+    // OrbitControls fights hood cam — only use it for follow/topdown/cinematic
+    if (cameraCtrl.mode !== "hood") {
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
   } else {
     trackball.update();
   }
