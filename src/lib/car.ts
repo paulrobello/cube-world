@@ -34,7 +34,7 @@ export class Car {
     this.headlightMeshMatL = new THREE.MeshBasicMaterial({ color: 0xffffcc });
     this.headlightMeshMatR = new THREE.MeshBasicMaterial({ color: 0xffffcc });
     this.mesh = this.buildCar();
-    this.mesh.scale.setScalar(1.3);
+    this.mesh.scale.setScalar(1.17);
   }
 
   private buildCar(): THREE.Group {
