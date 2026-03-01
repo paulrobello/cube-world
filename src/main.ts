@@ -14,7 +14,6 @@ renderer.setClearColor(0x87ceeb);
 renderer.shadowMap.enabled = true;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x87ceeb, 0.02);
 
 const camera = new THREE.PerspectiveCamera(
   50,
@@ -62,7 +61,6 @@ console.log("Road path:", cubeState.roadPath.map((n, i) =>
 function updateCamera() {
   const carPos = car.getWorldPosition();
   if (carPos.lengthSq() > 0.01) {
-    // Orbit camera to loosely follow the car
     const carDir = carPos.clone().normalize();
     const cameraTarget = carDir.clone().multiplyScalar(7);
     cameraTarget.y = Math.max(cameraTarget.y, 2.5);
@@ -76,9 +74,8 @@ const clock = new THREE.Clock();
 
 function animate(): void {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.1); // Cap delta
+  const dt = Math.min(clock.getDelta(), 0.1);
 
-  // Update car
   car.update(dt, cubeState);
 
   updateCamera();
