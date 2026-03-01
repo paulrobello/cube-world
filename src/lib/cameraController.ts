@@ -80,9 +80,17 @@ export class CameraController {
       .add(faceNormal.clone().multiplyScalar(0.1))
       .add(travelDir.clone().multiplyScalar(2.0));
 
-    // Snap position (no lerp) so there's zero lag
-    this.camera.position.copy(targetPos);
-    this.camera.up.copy(faceNormal);
-    this.camera.lookAt(targetLook);
+    // Smooth follow — fast enough to not lag, slow enough to not snap
+    this.camera.position.lerp(targetPos, 0.15);
+    this.camera.up.lerp(faceNormal, 0.15);
+
+    // Smooth look direction via quaternion slerp
+    const targetQuat = new THREE.Quaternion();
+    const dummy = this.camera.clone();
+    dummy.position.copy(this.camera.position);
+    dummy.up.copy(this.camera.up);
+    dummy.lookAt(targetLook);
+    targetQuat.copy(dummy.quaternion);
+    this.camera.quaternion.slerp(targetQuat, 0.12);
   }
 }
