@@ -84,7 +84,39 @@ scene.add(car.mesh);
 console.log("Road path length:", cubeState.roadPath.length);
 
 // Camera tracking
-const cameraDistance = 7;
+let cameraDistance = 7;
+const CAMERA_DIST_MIN = 4;
+const CAMERA_DIST_MAX = 14;
+
+// Pinch-to-zoom support
+let pinchStartDist = 0;
+let pinchStartCamDist = 7;
+
+canvas.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchStartDist = Math.hypot(dx, dy);
+    pinchStartCamDist = cameraDistance;
+  }
+}, { passive: true });
+
+canvas.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    const scale = pinchStartDist / dist;
+    cameraDistance = Math.max(CAMERA_DIST_MIN, Math.min(CAMERA_DIST_MAX, pinchStartCamDist * scale));
+  }
+}, { passive: false });
+
+// Mouse wheel zoom (desktop)
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  cameraDistance = Math.max(CAMERA_DIST_MIN, Math.min(CAMERA_DIST_MAX, cameraDistance + e.deltaY * 0.005));
+}, { passive: false });
 
 function updateCamera() {
   const carPos = car.getWorldPosition();
@@ -181,10 +213,12 @@ header.addEventListener("click", () => {
 function makeBtn(label: string, onClick: () => void): HTMLButtonElement {
   const btn = document.createElement("button");
   btn.textContent = label;
+  const mobilePad = isMobile ? "10px 14px" : "6px 10px";
+  const mobileFontSize = isMobile ? "14px" : "12px";
   btn.style.cssText = `
     background: rgba(255,255,255,0.12); color: #eee; border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px;
-    transition: background 0.15s;
+    border-radius: 6px; padding: ${mobilePad}; cursor: pointer; font-size: ${mobileFontSize};
+    transition: background 0.15s; -webkit-tap-highlight-color: transparent;
   `;
   btn.addEventListener("mouseenter", () => btn.style.background = "rgba(255,255,255,0.25)");
   btn.addEventListener("mouseleave", () => btn.style.background = "rgba(255,255,255,0.12)");
@@ -258,10 +292,27 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Double-click to regenerate road
+// Double-click / double-tap to regenerate road
 canvas.addEventListener("dblclick", () => {
   cubeState.regenerate();
   resetTileTracking();
   cubeRenderer.rebuild(cubeState);
   car.reset();
+});
+
+let lastTap = 0;
+canvas.addEventListener("touchend", (e) => {
+  if (e.touches.length === 0 && e.changedTouches.length === 1) {
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      // Double-tap → regenerate
+      cubeState.regenerate();
+      resetTileTracking();
+      cubeRenderer.rebuild(cubeState);
+      car.reset();
+      lastTap = 0;
+    } else {
+      lastTap = now;
+    }
+  }
 });
