@@ -137,7 +137,7 @@ function createBasePlane(color: number, rough = false): THREE.Mesh {
 
 // ==================== ROAD TILES ====================
 
-function addStreetLight(g: THREE.Group, x: number, z: number): void {
+function addStreetLight(g: THREE.Group, x: number, z: number, armAngle = 0): void {
   // Pole
   const poleGeo = new THREE.CylinderGeometry(0.012, 0.015, 0.22, 5);
   const poleMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
@@ -145,18 +145,23 @@ function addStreetLight(g: THREE.Group, x: number, z: number): void {
   pole.position.set(x, 0.11, z);
   g.add(pole);
 
-  // Arm
+  // Arm — rotatable via armAngle (radians around Y)
+  const armDx = Math.cos(armAngle) * 0.04;
+  const armDz = Math.sin(armAngle) * 0.04;
   const armGeo = new THREE.BoxGeometry(0.1, 0.012, 0.012);
   const arm = new THREE.Mesh(armGeo, poleMat);
-  arm.position.set(x + 0.04, 0.22, z);
+  arm.position.set(x + armDx, 0.22, z + armDz);
+  arm.rotation.y = armAngle;
   g.add(arm);
 
   // Lamp head
+  const lampDx = Math.cos(armAngle) * 0.08;
+  const lampDz = Math.sin(armAngle) * 0.08;
   const lampGeo = new THREE.SphereGeometry(0.025, 6, 6);
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffee88 });
   streetLightMaterials.push(lampMat);
   const lamp = new THREE.Mesh(lampGeo, lampMat);
-  lamp.position.set(x + 0.08, 0.21, z);
+  lamp.position.set(x + lampDx, 0.21, z + lampDz);
   g.add(lamp);
 
   // Glow sprite with radial gradient
@@ -171,7 +176,7 @@ function addStreetLight(g: THREE.Group, x: number, z: number): void {
   streetLightMaterials.push(glowMat as any);
   const glowSprite = new THREE.Sprite(glowMat);
   glowSprite.scale.set(0.2, 0.2, 1);
-  glowSprite.position.set(x + 0.08, 0.21, z);
+  glowSprite.position.set(x + lampDx, 0.21, z + lampDz);
   g.add(glowSprite);
 }
 
@@ -928,7 +933,9 @@ function createCommercialBuilding(g: THREE.Group): void {
   }
 
   // Light pole in parking area
-  addStreetLight(g, parkX, parkZ - parkD / 2 - 0.02);
+  // Arm points toward parking center
+  const armAngle = Math.atan2(parkZ - (parkZ - parkD / 2 - 0.02), 0) || Math.PI / 2;
+  addStreetLight(g, parkX, parkZ - parkD / 2 - 0.02, armAngle);
 
   // =====================
   // SIDEWALK along front
