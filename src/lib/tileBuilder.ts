@@ -68,6 +68,7 @@ export function buildTileMesh(tile: Tile): THREE.Group {
       break;
   }
 
+  group.userData.tileType = tile.type;
   group.rotation.y = -THREE.MathUtils.degToRad(tile.rotation);
   return group;
 }
@@ -526,6 +527,7 @@ function createTree(): THREE.Group {
 
 function createDeciduousTree(isFall = false): THREE.Group {
   const tree = new THREE.Group();
+  tree.userData.isDeciduousTree = !isFall;
   const trunkGeo = new THREE.CylinderGeometry(0.025, 0.04, 0.16, 6);
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
@@ -1097,6 +1099,7 @@ function createHouse(g: THREE.Group): void {
     const chimney = new THREE.Mesh(chimGeo, chimMat);
     const chimX = (Math.random() > 0.5 ? 1 : -1) * (w * 0.25 + Math.random() * w * 0.1);
     chimney.position.set(chimX, h + roofH * 0.5 + chimH / 2, -Math.random() * d * 0.3);
+    chimney.userData.isChimney = true;
     g.add(chimney);
     // Chimney cap
     const capGeo = new THREE.BoxGeometry(chimW + 0.01, 0.008, chimW + 0.01);
@@ -1504,12 +1507,14 @@ function createPond(): THREE.Group {
   }
 
   const pondGeo = new THREE.ShapeGeometry(pondShape);
-  const pondMat = new THREE.MeshPhongMaterial({
+  const pondMat = new THREE.MeshPhysicalMaterial({
     color: 0x2266aa,
-    specular: 0x88ccff,
-    shininess: 120,
+    roughness: 0.05,
+    metalness: 0.15,
     transparent: true,
-    opacity: 0.8,
+    opacity: 0.78,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.1,
   });
   const pond = new THREE.Mesh(pondGeo, pondMat);
   pond.rotation.x = -Math.PI / 2;
@@ -1687,11 +1692,14 @@ export function updateTileNightEffects(dayFactor: number, elapsed: number): void
     }
   }
 
-  // Ponds: subtle shimmer
+  // Ponds: animated water with ripple effect
   for (const pond of pondMeshes) {
-    const mat = pond.material as THREE.MeshPhongMaterial;
+    const mat = pond.material as THREE.MeshPhysicalMaterial;
     const shimmer = Math.sin(elapsed * 2) * 0.05;
-    mat.opacity = 0.75 + shimmer;
+    mat.opacity = 0.73 + shimmer;
+    mat.roughness = 0.03 + Math.sin(elapsed * 1.3) * 0.02;
+    // Gentle bob for ripple feel
+    pond.position.y = 0.005 + Math.sin(elapsed * 0.9 + pond.position.x * 5) * 0.002;
   }
 
   // Ducks: circle around pond center

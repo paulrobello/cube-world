@@ -3,12 +3,17 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 import { CubeState } from "./lib/cubeState";
-import { CubeRenderer } from "./lib/cubeRenderer";
+import { CubeRenderer, animateScramble } from "./lib/cubeRenderer";
 import { Car } from "./lib/car";
 import { Environment } from "./lib/environment";
 import { resetTileTracking, updateTileNightEffects } from "./lib/tileBuilder";
+import { CameraController, CameraMode } from "./lib/cameraController";
+import { ParticleManager } from "./lib/particles";
+import { AmbientAudio } from "./lib/audio";
+import { TrafficLightManager } from "./lib/trafficLights";
+import { PeopleManager } from "./lib/people";
 
-// Scene setup
+// ===== Scene setup =====
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -34,7 +39,7 @@ controls.dampingFactor = 0.05;
 controls.target.set(0, 0, 0);
 controls.enabled = false;
 
-// TrackballControls for pause mode (no gimbal lock)
+// TrackballControls for pause mode
 const trackball = new TrackballControls(camera, canvas);
 trackball.rotateSpeed = 3.0;
 trackball.zoomSpeed = 1.2;
@@ -52,7 +57,7 @@ if (paused) {
   trackball.target.set(0, 0, 0);
 }
 
-// Lighting
+// ===== Lighting =====
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
 scene.add(ambientLight);
 
@@ -65,75 +70,135 @@ const fillLight = new THREE.DirectionalLight(0x8899ff, 0.3);
 fillLight.position.set(-3, 2, -3);
 scene.add(fillLight);
 
-// Environment (sky, sun, clouds, stars)
+// ===== Environment (sky, sun, clouds, stars) =====
 const environment = new Environment();
 scene.add(environment.group);
 
-// Cube world
+// ===== Cube world =====
 const cubeState = new CubeState();
 const cubeRenderer = new CubeRenderer();
-resetTileTracking();
-cubeRenderer.rebuild(cubeState);
-scene.add(cubeRenderer.group);
 
-// Car
+// ===== Systems =====
+const cameraCtrl = new CameraController(camera);
+const particles = new ParticleManager();
+scene.add(particles.group);
+
+const trafficLights = new TrafficLightManager();
+scene.add(trafficLights.group);
+
+const people = new PeopleManager();
+scene.add(people.group);
+
+const audio = new AmbientAudio();
+
+// ===== Car =====
 const car = new Car();
 scene.add(car.mesh);
 
-// Debug: log the road path
+// ===== Build world =====
+function rebuildWorld(): void {
+  resetTileTracking();
+  cubeRenderer.rebuild(cubeState);
+  // Ensure the group is in the scene for world matrix computation
+  if (!cubeRenderer.group.parent) scene.add(cubeRenderer.group);
+
+  // Collect tagged positions
+  const positions = cubeRenderer.collectPositions();
+
+  // Particles
+  particles.reset();
+  particles.chimneyPositions = positions.chimneys;
+  particles.treePositions = positions.trees;
+
+  // Traffic lights
+  trafficLights.rebuild(positions.intersections);
+
+  // People
+  people.rebuild(positions.nonRoadTiles);
+}
+
+rebuildWorld();
+
 console.log("Road path length:", cubeState.roadPath.length);
 
-// Camera tracking
+// ===== Camera tracking =====
 let cameraDistance = 7;
 const CAMERA_DIST_MIN = 4;
 const CAMERA_DIST_MAX = 14;
 
-// Pinch-to-zoom support
+// Pinch-to-zoom
 let pinchStartDist = 0;
 let pinchStartCamDist = 7;
 
-canvas.addEventListener("touchstart", (e) => {
-  if (e.touches.length === 2) {
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    pinchStartDist = Math.hypot(dx, dy);
-    pinchStartCamDist = cameraDistance;
-  }
-}, { passive: true });
+canvas.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartDist = Math.hypot(dx, dy);
+      pinchStartCamDist = cameraDistance;
+    }
+  },
+  { passive: true }
+);
 
-canvas.addEventListener("touchmove", (e) => {
-  if (e.touches.length === 2) {
+canvas.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const scale = pinchStartDist / dist;
+      cameraDistance = Math.max(
+        CAMERA_DIST_MIN,
+        Math.min(CAMERA_DIST_MAX, pinchStartCamDist * scale)
+      );
+    }
+  },
+  { passive: false }
+);
+
+canvas.addEventListener(
+  "wheel",
+  (e) => {
     e.preventDefault();
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const dist = Math.hypot(dx, dy);
-    const scale = pinchStartDist / dist;
-    cameraDistance = Math.max(CAMERA_DIST_MIN, Math.min(CAMERA_DIST_MAX, pinchStartCamDist * scale));
-  }
-}, { passive: false });
+    cameraDistance = Math.max(
+      CAMERA_DIST_MIN,
+      Math.min(CAMERA_DIST_MAX, cameraDistance + e.deltaY * 0.005)
+    );
+  },
+  { passive: false }
+);
 
-// Mouse wheel zoom (desktop)
-canvas.addEventListener("wheel", (e) => {
-  e.preventDefault();
-  cameraDistance = Math.max(CAMERA_DIST_MIN, Math.min(CAMERA_DIST_MAX, cameraDistance + e.deltaY * 0.005));
-}, { passive: false });
+// ===== Game state =====
+type GameState = "playing" | "crashing" | "scrambling";
+let gameState: GameState = "playing";
 
-function updateCamera() {
-  const carPos = car.getWorldPosition();
-  if (carPos.lengthSq() > 0.01) {
-    const carDir = carPos.clone().normalize();
-    const targetDir = carDir.clone().add(new THREE.Vector3(0, 0.4, 0)).normalize();
-    const targetCamPos = targetDir.multiplyScalar(cameraDistance);
+async function triggerCrash(): Promise<void> {
+  if (gameState !== "playing") return;
+  gameState = "crashing";
 
-    // Simple vector lerp on the sphere — no quaternion gymnastics
-    camera.position.lerp(targetCamPos, 0.015);
-    // Keep on sphere surface
-    camera.position.normalize().multiplyScalar(cameraDistance);
-    controls.target.set(0, 0, 0);
-  }
+  // Particle explosion at car position
+  particles.spawnCrash(car.getWorldPosition());
+
+  // Wait a beat for explosion to show
+  await new Promise((r) => setTimeout(r, 600));
+
+  // Scramble animation
+  gameState = "scrambling";
+  await animateScramble(cubeRenderer.group);
+
+  // Regenerate
+  cubeState.regenerate();
+  rebuildWorld();
+  car.reset();
+  gameState = "playing";
 }
 
-// Animation loop
+// ===== Animation loop =====
 const clock = new THREE.Clock();
 
 function animate(): void {
@@ -141,36 +206,55 @@ function animate(): void {
   const dt = Math.min(clock.getDelta(), 0.1);
   const elapsed = clock.elapsedTime;
 
-  // Day/night always updates (even when paused, for mode toggles)
+  // Day/night always updates
   environment.update(dt, elapsed, ambientLight, dirLight, fillLight);
   const dayFactor = environment.dayFactor;
   updateTileNightEffects(dayFactor, elapsed);
   car.updateNightLights(dayFactor);
 
-  if (!paused) {
-    car.update(dt, cubeState);
+  // Traffic lights always cycle
+  const lightState = trafficLights.update(dt);
 
-    // Regenerate world after 1 lap
+  if (!paused && gameState === "playing") {
+    // Check if car should stop at red light
+    const atIntersection = car.isAtIntersection(cubeState);
+    const stopped = atIntersection && lightState === "red";
+
+    car.update(dt, cubeState, stopped);
+
+    // Check for lap completion → crash sequence
     if (car.laps >= 1) {
-      cubeState.regenerate();
-      resetTileTracking();
-      cubeRenderer.rebuild(cubeState);
-      car.reset();
+      triggerCrash();
     }
+  }
 
-    updateCamera();
-  }
-  if (paused) {
-    trackball.update();
-  } else {
+  // Update systems
+  const carPos = car.getWorldPosition();
+  const carForward = car.getForwardDirection();
+  const carMoving =
+    gameState === "playing" && !paused && carPos.lengthSq() > 0.01;
+
+  particles.update(dt, dayFactor, carPos, carForward, carMoving);
+  people.update(dt);
+
+  // Audio
+  audio.update(dt, dayFactor, carMoving);
+
+  // Camera
+  if (!paused) {
+    cameraCtrl.update(dt, carPos, car.mesh.quaternion, cameraDistance);
+    controls.target.set(0, 0, 0);
     controls.update();
+  } else {
+    trackball.update();
   }
+
   renderer.render(scene, camera);
 }
 
 animate();
 
-// === Controls Panel ===
+// ===== Controls Panel =====
 const isMobile = window.innerWidth < 768;
 
 const panel = document.createElement("div");
@@ -192,7 +276,8 @@ title.textContent = "🌍 Cube World";
 title.style.cssText = "font-weight: 600; font-size: 14px;";
 const chevron = document.createElement("span");
 chevron.textContent = isMobile ? "▶" : "▼";
-chevron.style.cssText = "font-size: 10px; color: #aaa; margin-left: 8px; transition: transform 0.2s;";
+chevron.style.cssText =
+  "font-size: 10px; color: #aaa; margin-left: 8px; transition: transform 0.2s;";
 header.append(title, chevron);
 panel.appendChild(header);
 
@@ -220,16 +305,17 @@ function makeBtn(label: string, onClick: () => void): HTMLButtonElement {
     border-radius: 6px; padding: ${mobilePad}; cursor: pointer; font-size: ${mobileFontSize};
     transition: background 0.15s; -webkit-tap-highlight-color: transparent;
   `;
-  btn.addEventListener("mouseenter", () => btn.style.background = "rgba(255,255,255,0.25)");
-  btn.addEventListener("mouseleave", () => btn.style.background = "rgba(255,255,255,0.12)");
+  btn.addEventListener("mouseenter", () => (btn.style.background = "rgba(255,255,255,0.25)"));
+  btn.addEventListener("mouseleave", () => (btn.style.background = "rgba(255,255,255,0.12)"));
   btn.addEventListener("click", onClick);
   return btn;
 }
 
-// Day/Night controls
+// --- Day/Night controls ---
 const dnLabel = document.createElement("div");
 dnLabel.textContent = "Day / Night";
-dnLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;";
+dnLabel.style.cssText =
+  "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;";
 panelBody.appendChild(dnLabel);
 
 const dnRow = document.createElement("div");
@@ -240,7 +326,11 @@ function setMode(mode: "cycle" | "day" | "night") {
   localStorage.setItem("cw-dn-mode", mode);
   updateActiveBtn();
 }
-const savedMode = localStorage.getItem("cw-dn-mode") as "cycle" | "day" | "night" | null;
+const savedMode = localStorage.getItem("cw-dn-mode") as
+  | "cycle"
+  | "day"
+  | "night"
+  | null;
 if (savedMode && ["cycle", "day", "night"].includes(savedMode)) {
   environment.mode = savedMode;
 }
@@ -251,18 +341,52 @@ dnRow.append(btnCycle, btnDay, btnNight);
 panelBody.appendChild(dnRow);
 
 function updateActiveBtn() {
-  const active = "background: rgba(100,180,255,0.35); border-color: rgba(100,180,255,0.6);";
-  const inactive = "background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2);";
-  btnCycle.style.cssText = btnCycle.style.cssText.replace(/background:.*?;.*?border-color:.*?;/, environment.mode === "cycle" ? active : inactive);
-  btnDay.style.cssText = btnDay.style.cssText.replace(/background:.*?;.*?border-color:.*?;/, environment.mode === "day" ? active : inactive);
-  btnNight.style.cssText = btnNight.style.cssText.replace(/background:.*?;.*?border-color:.*?;/, environment.mode === "night" ? active : inactive);
+  const active =
+    "background: rgba(100,180,255,0.35); border-color: rgba(100,180,255,0.6);";
+  const inactive =
+    "background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2);";
+  btnCycle.style.cssText = btnCycle.style.cssText.replace(
+    /background:.*?;.*?border-color:.*?;/,
+    environment.mode === "cycle" ? active : inactive
+  );
+  btnDay.style.cssText = btnDay.style.cssText.replace(
+    /background:.*?;.*?border-color:.*?;/,
+    environment.mode === "day" ? active : inactive
+  );
+  btnNight.style.cssText = btnNight.style.cssText.replace(
+    /background:.*?;.*?border-color:.*?;/,
+    environment.mode === "night" ? active : inactive
+  );
 }
 updateActiveBtn();
 
-// Actions
+// --- Camera Mode ---
+const camLabel = document.createElement("div");
+camLabel.textContent = "Camera";
+camLabel.style.cssText =
+  "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
+panelBody.appendChild(camLabel);
+
+const cameraModes: { mode: CameraMode; label: string }[] = [
+  { mode: "follow", label: "📷 Follow" },
+  { mode: "topdown", label: "🔽 Top-Down" },
+  { mode: "cinematic", label: "🎬 Cinematic" },
+  { mode: "hood", label: "🚗 Hood Cam" },
+];
+let camModeIdx = 0;
+
+const camBtn = makeBtn(cameraModes[0].label, () => {
+  camModeIdx = (camModeIdx + 1) % cameraModes.length;
+  cameraCtrl.mode = cameraModes[camModeIdx].mode;
+  camBtn.textContent = cameraModes[camModeIdx].label;
+});
+panelBody.appendChild(camBtn);
+
+// --- Actions ---
 const actLabel = document.createElement("div");
 actLabel.textContent = "Actions";
-actLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
+actLabel.style.cssText =
+  "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
 panelBody.appendChild(actLabel);
 
 const pauseBtn = makeBtn(paused ? "▶️ Resume" : "⏸️ Pause", () => {
@@ -276,27 +400,47 @@ const pauseBtn = makeBtn(paused ? "▶️ Resume" : "⏸️ Pause", () => {
 });
 panelBody.appendChild(pauseBtn);
 
-panelBody.appendChild(makeBtn("🔀 Regenerate World", () => {
-  cubeState.regenerate();
-  resetTileTracking();
-  cubeRenderer.rebuild(cubeState);
-  car.reset();
-}));
+panelBody.appendChild(
+  makeBtn("🔀 Regenerate World", () => {
+    if (gameState !== "playing") return;
+    cubeState.regenerate();
+    rebuildWorld();
+    car.reset();
+  })
+);
+
+// --- Audio ---
+const muteBtn = makeBtn("🔊 Sound", () => {
+  audio.init(); // init on first interaction
+  const muted = audio.toggleMute();
+  muteBtn.textContent = muted ? "🔇 Sound" : "🔊 Sound";
+});
+panelBody.appendChild(muteBtn);
 
 document.body.appendChild(panel);
 
-// Resize
+// Init audio on first user interaction
+let audioInited = false;
+function initAudioOnce() {
+  if (audioInited) return;
+  audioInited = true;
+  audio.init();
+}
+canvas.addEventListener("click", initAudioOnce, { once: true });
+canvas.addEventListener("touchstart", initAudioOnce, { once: true });
+
+// ===== Resize =====
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Double-click / double-tap to regenerate road
+// ===== Double-click / double-tap to regenerate =====
 canvas.addEventListener("dblclick", () => {
+  if (gameState !== "playing") return;
   cubeState.regenerate();
-  resetTileTracking();
-  cubeRenderer.rebuild(cubeState);
+  rebuildWorld();
   car.reset();
 });
 
@@ -305,11 +449,11 @@ canvas.addEventListener("touchend", (e) => {
   if (e.touches.length === 0 && e.changedTouches.length === 1) {
     const now = Date.now();
     if (now - lastTap < 300) {
-      // Double-tap → regenerate
-      cubeState.regenerate();
-      resetTileTracking();
-      cubeRenderer.rebuild(cubeState);
-      car.reset();
+      if (gameState === "playing") {
+        cubeState.regenerate();
+        rebuildWorld();
+        car.reset();
+      }
       lastTap = 0;
     } else {
       lastTap = now;

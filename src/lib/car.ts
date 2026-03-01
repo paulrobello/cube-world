@@ -137,9 +137,24 @@ export class Car {
     this.tailLightMatR.color.copy(tlColor);
   }
 
+  /** Get the car's forward direction in world space */
+  getForwardDirection(): THREE.Vector3 {
+    return new THREE.Vector3(0, 0, 1).applyQuaternion(this.mesh.quaternion);
+  }
+
+  /** Check if car is currently on an intersection tile */
+  isAtIntersection(cubeState: CubeState): boolean {
+    const path = cubeState.roadPath;
+    if (path.length === 0) return false;
+    const node = path[this.pathIndex];
+    if (!node) return false;
+    const tile = cubeState.faces[node.face][node.row][node.col];
+    return tile.type === "road-cross" || tile.type === "road-tee";
+  }
+
   /** Update car each frame */
-  update(dt: number, cubeState: CubeState): void {
-    if (this.crashed) return;
+  update(dt: number, cubeState: CubeState, stopped = false): void {
+    if (this.crashed || stopped) return;
 
     const path = cubeState.roadPath;
     if (path.length < 2) {

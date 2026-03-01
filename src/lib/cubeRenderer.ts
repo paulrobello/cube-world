@@ -46,8 +46,8 @@ export class CubeRenderer {
 
     for (const faceId of faces) {
       const faceGroup = new THREE.Group();
+      faceGroup.userData.faceId = faceId;
 
-      // Place all 9 tiles flat in XZ, centered at origin
       const grid = state.faces[faceId];
       for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 3; col++) {
@@ -55,69 +55,30 @@ export class CubeRenderer {
           const mesh = buildTileMesh(tile);
           mesh.position.set((col - 1) * TILE_SIZE, 0, (row - 1) * TILE_SIZE);
           faceGroup.add(mesh);
-
-          // Debug: mark road tiles with a glowing marker (hidden)
-          // if (tile.type.startsWith("road")) {
-          //   const marker = new THREE.Mesh(
-          //     new THREE.SphereGeometry(0.06, 6, 6),
-          //     new THREE.MeshBasicMaterial({ color: 0x00ff00 })
-          //   );
-          //   marker.position.set((col - 1) * TILE_SIZE, 0.2, (row - 1) * TILE_SIZE);
-          //   faceGroup.add(marker);
-          // }
         }
       }
 
-      // Debug: face indicators (hidden)
-      // const faceColors: Record<FaceId, number> = {
-      //   top: 0xff0000, bottom: 0x00ff00, front: 0x0000ff,
-      //   back: 0xffff00, right: 0xff00ff, left: 0x00ffff,
-      // };
-      // const indicator = new THREE.Mesh(
-      //   new THREE.SphereGeometry(0.08, 8, 8),
-      //   new THREE.MeshBasicMaterial({ color: faceColors[faceId] })
-      // );
-      // indicator.position.set(-1.2, 0.15, -1.2);
-      // faceGroup.add(indicator);
-      // const pointer = new THREE.Mesh(
-      //   new THREE.ConeGeometry(0.05, 0.12, 6),
-      //   new THREE.MeshBasicMaterial({ color: faceColors[faceId] })
-      // );
-      // pointer.position.set(-1.2, 0.15, -0.9);
-      // faceGroup.add(pointer);
-
-      // Now rotate and position the face group to sit on the cube.
-      // After building, tiles are in XZ with +Y as "up" (outward normal).
-      // We need to:
-      //   1. Rotate the group so +Y points outward for that face
-      //   2. Translate along that outward direction by HALF
       switch (faceId) {
         case "top":
-          // +Y already up, just translate
           faceGroup.position.set(0, HALF, 0);
           break;
         case "bottom":
-          // Flip: +Y should point -Y (rotate 180° around X)
           faceGroup.rotation.set(Math.PI, 0, 0);
           faceGroup.position.set(0, -HALF, 0);
           break;
         case "front":
-          // +Y should point +Z: rotate +90° around X
           faceGroup.rotation.set(Math.PI / 2, 0, 0);
           faceGroup.position.set(0, 0, HALF);
           break;
         case "back":
-          // +Y should point -Z: rotate -90° around X
           faceGroup.rotation.set(-Math.PI / 2, 0, 0);
           faceGroup.position.set(0, 0, -HALF);
           break;
         case "right":
-          // +Y should point +X: rotate +90° around Z
           faceGroup.rotation.set(0, 0, -Math.PI / 2);
           faceGroup.position.set(HALF, 0, 0);
           break;
         case "left":
-          // +Y should point -X: rotate -90° around Z
           faceGroup.rotation.set(0, 0, Math.PI / 2);
           faceGroup.position.set(-HALF, 0, 0);
           break;
@@ -126,4 +87,129 @@ export class CubeRenderer {
       this.group.add(faceGroup);
     }
   }
+
+  /**
+   * Collect world positions of tagged objects after rebuild.
+   * Must call after rebuild and after the group is added to scene.
+   */
+  collectPositions(): {
+    chimneys: THREE.Vector3[];
+    trees: THREE.Vector3[];
+    intersections: { pos: THREE.Vector3; normal: THREE.Vector3 }[];
+    nonRoadTiles: { pos: THREE.Vector3; normal: THREE.Vector3 }[];
+  } {
+    const chimneys: THREE.Vector3[] = [];
+    const trees: THREE.Vector3[] = [];
+    const intersections: { pos: THREE.Vector3; normal: THREE.Vector3 }[] = [];
+    const nonRoadTiles: { pos: THREE.Vector3; normal: THREE.Vector3 }[] = [];
+
+    this.group.updateMatrixWorld(true);
+
+    for (const child of this.group.children) {
+      if (!child.userData.faceId) continue;
+      const faceGroup = child as THREE.Group;
+      const faceNormal = new THREE.Vector3(0, 1, 0)
+        .applyQuaternion(faceGroup.quaternion)
+        .normalize();
+
+      for (const tileObj of faceGroup.children) {
+        const tileType = tileObj.userData.tileType as string | undefined;
+        if (!tileType) continue;
+
+        const tileWorldPos = new THREE.Vector3();
+        tileObj.getWorldPosition(tileWorldPos);
+
+        // Intersections
+        if (tileType === "road-cross" || tileType === "road-tee") {
+          intersections.push({ pos: tileWorldPos, normal: faceNormal });
+        }
+
+        // Non-road tiles
+        if (!tileType.startsWith("road-")) {
+          nonRoadTiles.push({ pos: tileWorldPos, normal: faceNormal });
+        }
+
+        // Traverse for chimneys and trees
+        tileObj.traverse((obj: THREE.Object3D) => {
+          if (obj.userData.isChimney) {
+            const p = new THREE.Vector3();
+            obj.getWorldPosition(p);
+            // Offset slightly along face normal for smoke spawn
+            p.add(faceNormal.clone().multiplyScalar(0.04));
+            chimneys.push(p);
+          }
+          if (obj.userData.isDeciduousTree) {
+            const p = new THREE.Vector3();
+            obj.getWorldPosition(p);
+            trees.push(p);
+          }
+        });
+      }
+    }
+
+    return { chimneys, trees, intersections, nonRoadTiles };
+  }
+}
+
+/**
+ * Animate a scramble sequence on the cube group.
+ * Returns a promise that resolves when the animation is complete.
+ * The caller should not rebuild or modify the group during the animation.
+ */
+export function animateScramble(group: THREE.Group): Promise<void> {
+  return new Promise((resolve) => {
+    const moves = 5;
+    const axes = [
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(0, 0, 1),
+    ];
+
+    let currentMove = 0;
+    let progress = 0;
+    const duration = 0.18; // seconds per move
+    let startQuat = group.quaternion.clone();
+    let endQuat = new THREE.Quaternion();
+
+    function nextMove() {
+      if (currentMove >= moves) {
+        group.quaternion.identity();
+        resolve();
+        return;
+      }
+      const axis = axes[Math.floor(Math.random() * 3)];
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      startQuat = group.quaternion.clone();
+      const rot = new THREE.Quaternion().setFromAxisAngle(
+        axis,
+        (dir * Math.PI) / 2
+      );
+      endQuat = rot.multiply(startQuat.clone());
+      progress = 0;
+      currentMove++;
+    }
+
+    nextMove();
+
+    let lastTime = performance.now();
+    function tick() {
+      const now = performance.now();
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      progress += dt / duration;
+      if (progress >= 1) {
+        group.quaternion.copy(endQuat);
+        nextMove();
+        if (currentMove > moves) return; // resolved in nextMove
+      } else {
+        // Smooth ease in-out
+        const t = progress * progress * (3 - 2 * progress);
+        group.quaternion.slerpQuaternions(startQuat, endQuat, t);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  });
 }
