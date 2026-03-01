@@ -29,6 +29,7 @@ export class Car {
   private progress = 0;
   private speed = 1.0;
   private direction = 1;
+  private pauseTimer = 0;
 
   constructor() {
     this.headlightL = new THREE.PointLight(0xffffcc, 0, 2, 2);
@@ -160,6 +161,12 @@ export class Car {
   update(dt: number, cubeState: CubeState, stopped = false): void {
     if (this.crashed || stopped) return;
 
+    // Dead-end pause
+    if (this.pauseTimer > 0) {
+      this.pauseTimer -= dt;
+      return;
+    }
+
     const path = cubeState.roadPath;
     if (path.length < 2) {
       this.crashed = true;
@@ -178,10 +185,12 @@ export class Car {
         this.pathIndex = path.length - 2;
         this.direction = -1;
         this.laps += 0.5;
+        this.pauseTimer = 2.0;
       } else if (this.pathIndex <= 0) {
         this.pathIndex = 1;
         this.direction = 1;
         this.laps += 0.5;
+        this.pauseTimer = 2.0;
       }
     }
 
@@ -285,6 +294,7 @@ export class Car {
     this.direction = 1;
     this.crashed = false;
     this.laps = 0;
+    this.pauseTimer = 0;
   }
 }
 
