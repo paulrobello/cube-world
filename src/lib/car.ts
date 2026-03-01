@@ -23,6 +23,7 @@ export class Car {
   // Exposed for camera
   currentFaceNormal = new THREE.Vector3(0, 1, 0);
   currentTravelDir = new THREE.Vector3(0, 0, 1);
+  crossedFace = false; // true for one frame when crossing a face edge
 
   // Path following
   private pathIndex = 0;
@@ -168,6 +169,7 @@ export class Car {
 
   /** Update car each frame */
   update(dt: number, cubeState: CubeState, stopped = false): void {
+    this.crossedFace = false;
     if (this.crashed || stopped) return;
 
     // Dead-end pause
@@ -187,7 +189,12 @@ export class Car {
 
     while (this.progress >= 1) {
       this.progress -= 1;
+      const prevFace = path[this.pathIndex]?.face;
       this.pathIndex += this.direction;
+      const newFace = path[Math.max(0, Math.min(path.length - 1, this.pathIndex))]?.face;
+      if (prevFace && newFace && prevFace !== newFace) {
+        this.crossedFace = true;
+      }
 
       // Bounce at ends (each bounce = half lap, 2 bounces = 1 lap)
       if (this.pathIndex >= path.length - 1) {

@@ -68,9 +68,13 @@ export class AirFreshener {
     tree.add(trunk);
   }
 
-  update(dt: number, travelDir: THREE.Vector3, faceNormal: THREE.Vector3): void {
-    if (!this.group.visible || dt <= 0) return;
+  private elapsed = 0;
 
+  update(dt: number, travelDir: THREE.Vector3, faceNormal: THREE.Vector3, crossedFace = false): void {
+    if (!this.group.visible || dt <= 0) return;
+    this.elapsed += dt;
+
+    // Turn-induced swing
     if (this.lastTravelDir.lengthSq() > 0.01) {
       const cross = new THREE.Vector3().crossVectors(this.lastTravelDir, travelDir);
       const turnAmount = cross.dot(faceNormal);
@@ -78,15 +82,21 @@ export class AirFreshener {
     }
     this.lastTravelDir.copy(travelDir);
 
+    // Bump when crossing face edges
+    if (crossedFace) {
+      this.swingVel += (Math.random() - 0.5) * 8;
+    }
+
     // Pendulum
     this.swingVel -= Math.sin(this.swing) * this.gravity * dt;
     this.swingVel *= this.damping;
     this.swing += this.swingVel * dt;
     this.swing = THREE.MathUtils.clamp(this.swing, -this.maxSwing, this.maxSwing);
 
-    // Swing left/right in camera space (Z axis = into screen, X = right)
-    // Rotate pivot around Z for pendulum swing
-    this.pivot.rotation.z = this.swing;
+    // Subtle idle sway (gentle breeze effect)
+    const idleSway = Math.sin(this.elapsed * 1.5) * 0.02 + Math.sin(this.elapsed * 2.7) * 0.01;
+
+    this.pivot.rotation.z = this.swing + idleSway;
   }
 
   attachToCamera(camera: THREE.Camera): void {
