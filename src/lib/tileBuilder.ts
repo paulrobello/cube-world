@@ -147,24 +147,26 @@ function createRoadTurn(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555));
 
-  // Yellow center divider — segmented arc from -Z to +X
+  // Yellow center divider — segmented arc from -Z edge center (0,0,-0.5) to +X edge center (0.5,0,0)
+  // Arc centered at inner corner (0.5, 0, -0.5), radius 0.5, from angle π to π/2
   const segments = 8;
   const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const arcCX = 0.5, arcCZ = -0.5, arcR = 0.5;
   for (let i = 0; i < segments; i++) {
-    const a0 = (Math.PI / 2) * (i / segments);       // 0 to PI/2
-    const a1 = (Math.PI / 2) * ((i + 1) / segments);
+    const a0 = Math.PI - (Math.PI / 2) * (i / segments);
+    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / segments);
     const amid = (a0 + a1) / 2;
-    const len = 0.4 * (a1 - a0) + 0.01;
+    const arcLen = arcR * Math.abs(a1 - a0) + 0.01;
     const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.05, 0.04, len),
+      new THREE.BoxGeometry(0.05, 0.04, arcLen),
       dividerMat
     );
-    // Arc center at (-0.5, 0, -0.5), radius ~0.5 so it passes through tile center area
-    const r = 0.42;
-    const cx = -0.5 + r * Math.sin(amid);
-    const cz = -0.5 + r * Math.cos(amid);
-    seg.position.set(cx + 0.5, 0.02, cz + 0.5);
-    seg.rotation.y = amid;
+    seg.position.set(
+      arcCX + arcR * Math.cos(amid),
+      0.02,
+      arcCZ + arcR * Math.sin(amid)
+    );
+    seg.rotation.y = -(amid - Math.PI / 2);
     g.add(seg);
   }
 
@@ -178,24 +180,24 @@ function createRoadTurn(): THREE.Group {
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
 
-  // Inner curb arc — segmented boxes tracing the inner edge of the turn
-  const innerR = 0.12;
+  // Inner curb arc — same center (0.5, 0, -0.5), tighter radius
+  const innerR = 0.08;
   const innerSegs = 6;
   for (let i = 0; i < innerSegs; i++) {
-    const a0 = (Math.PI / 2) * (i / innerSegs);
-    const a1 = (Math.PI / 2) * ((i + 1) / innerSegs);
+    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
+    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
-    const arcLen = innerR * (a1 - a0) + 0.02;
+    const arcLen = innerR * Math.abs(a1 - a0) + 0.02;
     const curb = new THREE.Mesh(
       new THREE.BoxGeometry(0.06, 0.06, arcLen),
       curbMat
     );
     curb.position.set(
-      0.42 - innerR + innerR * Math.sin(amid),
+      arcCX + innerR * Math.cos(amid),
       0.03,
-      -0.42 + innerR - innerR * Math.cos(amid)
+      arcCZ + innerR * Math.sin(amid)
     );
-    curb.rotation.y = amid;
+    curb.rotation.y = -(amid - Math.PI / 2);
     g.add(curb);
   }
 
