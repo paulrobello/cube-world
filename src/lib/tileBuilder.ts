@@ -627,8 +627,29 @@ function createHouse(g: THREE.Group): void {
 function createPond(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x4a7c59));
-  // Reflective water surface
-  const pondGeo = new THREE.CircleGeometry(0.28, 24);
+
+  // Organic pond shape using a wobbly closed curve
+  const pondShape = new THREE.Shape();
+  const baseR = 0.18 + Math.random() * 0.1;
+  const points = 12;
+  const radii: number[] = [];
+  for (let i = 0; i < points; i++) {
+    radii.push(baseR + (Math.random() - 0.5) * 0.1);
+  }
+  // Offset center slightly
+  const cx = (Math.random() - 0.5) * 0.1;
+  const cz = (Math.random() - 0.5) * 0.1;
+  for (let i = 0; i <= points; i++) {
+    const idx = i % points;
+    const angle = (idx / points) * Math.PI * 2;
+    const r = radii[idx];
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    if (i === 0) pondShape.moveTo(x, y);
+    else pondShape.lineTo(x, y);
+  }
+
+  const pondGeo = new THREE.ShapeGeometry(pondShape);
   const pondMat = new THREE.MeshPhongMaterial({
     color: 0x2266aa,
     specular: 0x88ccff,
@@ -638,21 +659,44 @@ function createPond(): THREE.Group {
   });
   const pond = new THREE.Mesh(pondGeo, pondMat);
   pond.rotation.x = -Math.PI / 2;
-  pond.position.y = 0.005;
+  pond.position.set(cx, 0.005, cz);
   pondMeshes.push(pond);
   g.add(pond);
 
-  // Subtle edge stones
-  const stoneCount = 6 + Math.floor(Math.random() * 4);
+  // Scattered rocks — random count, size, and placement around the edge
+  const stoneCount = 3 + Math.floor(Math.random() * 6);
   for (let i = 0; i < stoneCount; i++) {
-    const angle = (i / stoneCount) * Math.PI * 2;
-    const r = 0.26 + Math.random() * 0.04;
-    const stoneGeo = new THREE.SphereGeometry(0.02 + Math.random() * 0.015, 4, 4);
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0x888877 });
+    const angle = Math.random() * Math.PI * 2;
+    const idx = Math.floor((angle / (Math.PI * 2)) * points);
+    const nextIdx = (idx + 1) % points;
+    const t = (angle / (Math.PI * 2)) * points - idx;
+    const edgeR = radii[idx] * (1 - t) + radii[nextIdx] * t;
+    const r = edgeR + 0.01 + Math.random() * 0.06;
+    const size = 0.015 + Math.random() * 0.025;
+    const stoneGeo = new THREE.SphereGeometry(size, 4 + Math.floor(Math.random() * 3), 4);
+    const shade = 0.4 + Math.random() * 0.25;
+    const stoneMat = new THREE.MeshLambertMaterial({
+      color: new THREE.Color().setHSL(0.1, 0.1, shade),
+    });
     const stone = new THREE.Mesh(stoneGeo, stoneMat);
-    stone.position.set(Math.cos(angle) * r, 0.01, Math.sin(angle) * r);
-    stone.scale.y = 0.5;
+    stone.position.set(
+      cx + Math.cos(angle) * r,
+      size * 0.3,
+      cz + Math.sin(angle) * r
+    );
+    stone.scale.y = 0.3 + Math.random() * 0.4;
+    stone.rotation.y = Math.random() * Math.PI;
     g.add(stone);
+  }
+
+  // A few grass blades near the pond edge
+  for (let i = 0; i < 8; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = baseR + 0.08 + Math.random() * 0.1;
+    const blade = createGrassBlade();
+    blade.position.set(cx + Math.cos(angle) * r, 0, cz + Math.sin(angle) * r);
+    blade.rotation.y = Math.random() * Math.PI;
+    g.add(blade);
   }
 
   return g;
