@@ -398,6 +398,37 @@ function createGrass(): THREE.Group {
 function createTrees(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x4a7c59));
+
+  // Ground cover — grass blades
+  const bladeCount = 30 + Math.floor(Math.random() * 20);
+  for (let i = 0; i < bladeCount; i++) {
+    const blade = createGrassBlade();
+    blade.position.set((Math.random() - 0.5) * 0.85, 0, (Math.random() - 0.5) * 0.85);
+    blade.rotation.y = Math.random() * Math.PI;
+    blade.rotation.z = (Math.random() - 0.5) * 0.3;
+    g.add(blade);
+  }
+  // A few flowers
+  if (Math.random() > 0.3) {
+    const flowerColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xffff66, 0x88ccff];
+    const fc = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < fc; i++) {
+      const flower = new THREE.Mesh(
+        new THREE.SphereGeometry(0.018, 5, 5),
+        new THREE.MeshBasicMaterial({ color: flowerColors[Math.floor(Math.random() * flowerColors.length)] })
+      );
+      const stemH = 0.04 + Math.random() * 0.04;
+      flower.position.set((Math.random() - 0.5) * 0.7, stemH + 0.02, (Math.random() - 0.5) * 0.7);
+      g.add(flower);
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.003, 0.003, stemH, 3),
+        new THREE.MeshLambertMaterial({ color: 0x3a6b3a })
+      );
+      stem.position.set(flower.position.x, stemH / 2, flower.position.z);
+      g.add(stem);
+    }
+  }
+
   const count = 1 + Math.floor(Math.random() * 2);
   for (let i = 0; i < count; i++) {
     const x = (Math.random() - 0.5) * 0.5;
