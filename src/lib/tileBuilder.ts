@@ -146,21 +146,75 @@ function createRoadStraight(): THREE.Group {
 function createRoadTurn(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555));
-  const curve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(0, 0.01, -0.4),
-    new THREE.Vector3(0, 0.01, 0),
-    new THREE.Vector3(0.4, 0.01, 0)
-  );
-  const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
-  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
-  g.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+  // Yellow center divider — segmented arc from -Z to +X
+  const segments = 8;
+  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  for (let i = 0; i < segments; i++) {
+    const a0 = (Math.PI / 2) * (i / segments);       // 0 to PI/2
+    const a1 = (Math.PI / 2) * ((i + 1) / segments);
+    const amid = (a0 + a1) / 2;
+    const len = 0.4 * (a1 - a0) + 0.01;
+    const seg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.04, len),
+      dividerMat
+    );
+    // Arc center at (-0.5, 0, -0.5), radius ~0.5 so it passes through tile center area
+    const r = 0.42;
+    const cx = -0.5 + r * Math.sin(amid);
+    const cz = -0.5 + r * Math.cos(amid);
+    seg.position.set(cx + 0.5, 0.02, cz + 0.5);
+    seg.rotation.y = amid;
+    g.add(seg);
+  }
+
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+
+  // Outer curbs — the two closed edges (+Z south, -X west)
   const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
   southCurb.position.set(0, 0.03, 0.42);
   g.add(southCurb);
   const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
+
+  // Inner curb arc — segmented boxes tracing the inner edge of the turn
+  const innerR = 0.12;
+  const innerSegs = 6;
+  for (let i = 0; i < innerSegs; i++) {
+    const a0 = (Math.PI / 2) * (i / innerSegs);
+    const a1 = (Math.PI / 2) * ((i + 1) / innerSegs);
+    const amid = (a0 + a1) / 2;
+    const arcLen = innerR * (a1 - a0) + 0.02;
+    const curb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.06, arcLen),
+      curbMat
+    );
+    curb.position.set(
+      0.42 - innerR + innerR * Math.sin(amid),
+      0.03,
+      -0.42 + innerR - innerR * Math.cos(amid)
+    );
+    curb.rotation.y = amid;
+    g.add(curb);
+  }
+
+  // Road-edge curbs — outer edge of the two open sides (-Z and +X)
+  // -Z opening: curb on the -X side of the road
+  const southEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.58), curbMat);
+  southEdgeCurb.position.set(-0.42, 0.03, -0.21);
+  // already covered by westCurb which runs full length
+
+  // +X opening: curb on the +Z side of the road  
+  const eastEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.08), curbMat);
+  eastEdgeCurb.position.set(0.21, 0.03, 0.42);
+  // already covered by southCurb which runs full length
+
+  // Street light on outer corner
+  if (Math.random() > 0.5) {
+    addStreetLight(g, -0.36, 0.3);
+  }
+
   return g;
 }
 
