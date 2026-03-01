@@ -190,13 +190,12 @@ function createRoadStraight(): THREE.Group {
   divider.position.set(0, 0.008, 0);
   g.add(divider);
   // Curbs
-  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
   for (const x of [-0.42, 0.42]) {
     const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
     g.add(curb);
-    // No end caps — curbs overlap slightly between adjacent tiles
   }
   // Street light on one side
   if (Math.random() > 0.4) {
@@ -235,28 +234,28 @@ function createRoadTurn(): THREE.Group {
 
   // Outer curbs — the two closed edges (+Z south, -X west)
   // Outer curbs trimmed to meet at corner without overlapping
-  // South curb (+Z closed edge): from -0.5 to +0.34 (stops before +X road opening at +0.42)
-  const southLen = 0.84;
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(southLen, 0.06, 0.08), curbMat);
-  southCurb.position.set(-0.5 + southLen / 2, 0.03, 0.42);
+  // South curb (+Z edge): starts after west curb ends, so from -0.38 to +0.5
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.06, 0.08), curbMat);
+  southCurb.position.set(0.06, 0.03, 0.42);
   g.add(southCurb);
-  // West curb (-X closed edge): from +0.5 to -0.34 (stops before -Z road opening at -0.42)
-  const westLen = 0.84;
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, westLen), curbMat);
-  westCurb.position.set(-0.42, 0.03, 0.5 - westLen / 2);
+  // West curb (-X edge): starts after south curb ends, so from -0.5 to +0.38
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.88), curbMat);
+  westCurb.position.set(-0.42, 0.03, -0.06);
+  g.add(westCurb);
+  // Corner block where they meet
+  const cornerBlock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.08), curbMat);
+  cornerBlock.position.set(-0.42, 0.03, 0.42);
+  g.add(cornerBlock);
   g.add(westCurb);
 
   // Inner curb arc — same center (0.5, 0, -0.5), tight radius
   const innerR = 0.08;
-  const innerSegs = 6;
-  // Sweep slightly beyond 90° to overlap with adjacent straight curbs
-  const arcSweep = Math.PI / 2 + 0.3;
-  const arcStart = Math.PI + 0.15; // start slightly before
+  const innerSegs = 8;
   for (let i = 0; i < innerSegs; i++) {
-    const a0 = arcStart - arcSweep * (i / innerSegs);
-    const a1 = arcStart - arcSweep * ((i + 1) / innerSegs);
+    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
+    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
-    const arcLen = innerR * Math.abs(a1 - a0) + 0.08;
+    const arcLen = innerR * Math.abs(a1 - a0) + 0.06;
     const curb = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.06, arcLen),
       curbMat
