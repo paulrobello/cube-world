@@ -738,7 +738,10 @@ function createHouse(g: THREE.Group): void {
   const h = 0.12 + Math.random() * 0.08;
   const w = 0.28 + Math.random() * 0.12;
   const d = 0.3 + Math.random() * 0.1;
-  const houseColors = [0xddccaa, 0xccbbaa, 0xeeddcc, 0xbbaa99, 0xddddcc];
+
+  // House body — varied colors including some colorful ones
+  const houseColors = [0xddccaa, 0xccbbaa, 0xeeddcc, 0xbbaa99, 0xddddcc,
+    0xc8d8c8, 0xd4c4b0, 0xccd0dd, 0xe0d0c0, 0xb8c8d8];
   const houseMat = new THREE.MeshLambertMaterial({
     color: houseColors[Math.floor(Math.random() * houseColors.length)],
   });
@@ -746,7 +749,7 @@ function createHouse(g: THREE.Group): void {
   house.position.y = h / 2;
   g.add(house);
 
-  // Pitched roof (triangular prism)
+  // Pitched roof
   const roofH = 0.08 + Math.random() * 0.06;
   const roofShape = new THREE.Shape();
   roofShape.moveTo(-w / 2 - 0.02, 0);
@@ -757,7 +760,7 @@ function createHouse(g: THREE.Group): void {
     depth: d + 0.04,
     bevelEnabled: false,
   });
-  const roofColors = [0x883322, 0x664433, 0x555555, 0x774422];
+  const roofColors = [0x883322, 0x664433, 0x555555, 0x774422, 0x445566, 0x336644];
   const roofMat = new THREE.MeshLambertMaterial({
     color: roofColors[Math.floor(Math.random() * roofColors.length)],
   });
@@ -765,12 +768,75 @@ function createHouse(g: THREE.Group): void {
   roof.position.set(0, h, -d / 2 - 0.02);
   g.add(roof);
 
-  // Door
-  const doorGeo = new THREE.PlaneGeometry(0.05, 0.08);
-  const doorMat = new THREE.MeshLambertMaterial({ color: 0x663311 });
-  const door = new THREE.Mesh(doorGeo, doorMat);
-  door.position.set(0, 0.04, d / 2 + 0.002);
+  // Chimney (60% chance)
+  if (Math.random() > 0.4) {
+    const chimW = 0.03 + Math.random() * 0.02;
+    const chimH = 0.06 + Math.random() * 0.04;
+    const chimGeo = new THREE.BoxGeometry(chimW, chimH, chimW);
+    const chimMat = new THREE.MeshLambertMaterial({
+      color: [0x884433, 0x775544, 0x663333][Math.floor(Math.random() * 3)],
+    });
+    const chimney = new THREE.Mesh(chimGeo, chimMat);
+    const chimX = (Math.random() > 0.5 ? 1 : -1) * (w * 0.25 + Math.random() * w * 0.1);
+    chimney.position.set(chimX, h + roofH * 0.5 + chimH / 2, -Math.random() * d * 0.3);
+    g.add(chimney);
+    // Chimney cap
+    const capGeo = new THREE.BoxGeometry(chimW + 0.01, 0.008, chimW + 0.01);
+    const cap = new THREE.Mesh(capGeo, chimMat);
+    cap.position.set(chimX, h + roofH * 0.5 + chimH + 0.004, chimney.position.z);
+    g.add(cap);
+  }
+
+  // Door — varied styles
+  const doorColors = [0x663311, 0x884422, 0x553322, 0x993333, 0x334466];
+  const doorMat = new THREE.MeshLambertMaterial({
+    color: doorColors[Math.floor(Math.random() * doorColors.length)],
+  });
+  const doorW = 0.04 + Math.random() * 0.02;
+  const doorH = 0.07 + Math.random() * 0.02;
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, doorH), doorMat);
+  const doorX = (Math.random() - 0.5) * w * 0.4;
+  door.position.set(doorX, doorH / 2, d / 2 + 0.002);
   g.add(door);
+
+  // Door knob
+  const knob = new THREE.Mesh(
+    new THREE.SphereGeometry(0.004, 4, 4),
+    new THREE.MeshBasicMaterial({ color: 0xccaa44 })
+  );
+  knob.position.set(doorX + doorW * 0.3, doorH * 0.45, d / 2 + 0.005);
+  g.add(knob);
+
+  // Doorstep
+  const stepGeo = new THREE.BoxGeometry(doorW + 0.02, 0.01, 0.02);
+  const stepMat = new THREE.MeshLambertMaterial({ color: 0x999999 });
+  const step = new THREE.Mesh(stepGeo, stepMat);
+  step.position.set(doorX, 0.005, d / 2 + 0.01);
+  g.add(step);
+
+  // Walkway from door to tile edge
+  const walkMat = new THREE.MeshLambertMaterial({ color: 0xaaaaaa });
+  const walkSegments = 3 + Math.floor(Math.random() * 3);
+  const walkStart = d / 2 + 0.02;
+  const walkEnd = 0.48;
+  for (let i = 0; i < walkSegments; i++) {
+    const t = i / walkSegments;
+    const sz = walkEnd - walkStart;
+    const segGeo = new THREE.BoxGeometry(0.04, 0.005, sz / walkSegments * 0.7);
+    const seg = new THREE.Mesh(segGeo, walkMat);
+    seg.position.set(doorX, 0.003, walkStart + t * sz + sz / walkSegments * 0.35);
+    g.add(seg);
+  }
+
+  // Driveway (40% chance, on the side)
+  if (Math.random() > 0.6) {
+    const driveX = (Math.random() > 0.5 ? 1 : -1) * (w / 2 + 0.04);
+    const driveMat = new THREE.MeshLambertMaterial({ color: 0x777777 });
+    const driveGeo = new THREE.BoxGeometry(0.08, 0.003, 0.5);
+    const drive = new THREE.Mesh(driveGeo, driveMat);
+    drive.position.set(driveX, 0.002, 0.24);
+    g.add(drive);
+  }
 
   // House windows (warm glow at night)
   const winMat = new THREE.MeshBasicMaterial({
@@ -779,10 +845,55 @@ function createHouse(g: THREE.Group): void {
     opacity: 0.7,
   });
   windowMaterials.push(winMat);
-  for (const xOff of [-0.08, 0.08]) {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.04), winMat);
-    win.position.set(xOff, h * 0.6, d / 2 + 0.002);
+  // Front windows
+  const frontWinCount = w > 0.32 ? 3 : 2;
+  const winSpacing = w / (frontWinCount + 1);
+  for (let i = 1; i <= frontWinCount; i++) {
+    const wx = -w / 2 + winSpacing * i;
+    if (Math.abs(wx - doorX) < 0.04) continue; // skip if overlaps door
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.035), winMat);
+    win.position.set(wx, h * 0.6, d / 2 + 0.002);
     g.add(win);
+  }
+  // Side windows
+  if (Math.random() > 0.3) {
+    const sideWinMat = new THREE.MeshBasicMaterial({
+      color: 0x223344, transparent: true, opacity: 0.7,
+    });
+    windowMaterials.push(sideWinMat);
+    const side = Math.random() > 0.5 ? 1 : -1;
+    for (let i = 0; i < 1 + Math.floor(Math.random() * 2); i++) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.035), sideWinMat);
+      win.rotation.y = Math.PI / 2;
+      win.position.set(side * (w / 2 + 0.002), h * 0.6, -d * 0.2 + i * 0.1);
+      g.add(win);
+    }
+  }
+
+  // Front yard bush (50% chance)
+  if (Math.random() > 0.5) {
+    const bushCount = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < bushCount; i++) {
+      const bush = createBush();
+      const bx = (Math.random() > 0.5 ? 1 : -1) * (w / 2 + 0.02 + Math.random() * 0.06);
+      bush.position.set(bx, 0, d / 2 - 0.05 + Math.random() * 0.1);
+      g.add(bush);
+    }
+  }
+
+  // Mailbox (30% chance)
+  if (Math.random() > 0.7) {
+    const mbX = doorX + (Math.random() > 0.5 ? 0.1 : -0.1);
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.08, 4), poleMat);
+    pole.position.set(mbX, 0.04, 0.42);
+    g.add(pole);
+    const boxMat = new THREE.MeshLambertMaterial({
+      color: [0x3355aa, 0xaa3333, 0x228833, 0x888888][Math.floor(Math.random() * 4)],
+    });
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.02), boxMat);
+    mb.position.set(mbX, 0.09, 0.42);
+    g.add(mb);
   }
 }
 
