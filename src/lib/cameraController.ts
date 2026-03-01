@@ -6,9 +6,35 @@ export class CameraController {
   mode: CameraMode = "follow";
   private cinematicAngle = 0;
   private camera: THREE.PerspectiveCamera;
+  private _hoodParent: THREE.Object3D | null = null;
 
   constructor(camera: THREE.PerspectiveCamera) {
     this.camera = camera;
+  }
+
+  get isHoodAttached(): boolean {
+    return this._hoodParent !== null;
+  }
+
+  attachHoodCam(carMesh: THREE.Object3D): void {
+    carMesh.add(this.camera);
+    // Car local: Y=up from road, Z=forward. Camera default looks -Z.
+    // Position above hood, looking forward (+Z)
+    this.camera.position.set(0, 0.4, 0.05);
+    this.camera.rotation.set(0, Math.PI, 0);
+    this._hoodParent = carMesh;
+  }
+
+  detachHoodCam(): void {
+    if (this._hoodParent) {
+      const worldPos = new THREE.Vector3();
+      this.camera.getWorldPosition(worldPos);
+      this._hoodParent.remove(this.camera);
+      this.camera.position.copy(worldPos);
+      this.camera.rotation.set(0, 0, 0);
+      this.camera.up.set(0, 1, 0);
+      this._hoodParent = null;
+    }
   }
 
   update(
@@ -29,7 +55,7 @@ export class CameraController {
         this.updateCinematic(dt, cameraDistance);
         break;
       case "hood":
-        this.updateHood(carPos, travelDir, faceNormal);
+        // Camera is parented — nothing to compute
         break;
     }
   }
@@ -67,20 +93,5 @@ export class CameraController {
     this.camera.position.lerp(target, 0.02);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(0, 0, 0);
-  }
-
-  private updateHood(carPos: THREE.Vector3, travelDir: THREE.Vector3, faceNormal: THREE.Vector3): void {
-    // Behind and above the car, using exact travel direction
-    const camPos = carPos.clone()
-      .add(faceNormal.clone().multiplyScalar(0.3))
-      .add(travelDir.clone().multiplyScalar(-0.3));
-
-    const lookTarget = carPos.clone()
-      .add(faceNormal.clone().multiplyScalar(0.1))
-      .add(travelDir.clone().multiplyScalar(2.0));
-
-    this.camera.position.lerp(camPos, 0.12);
-    this.camera.up.copy(faceNormal);
-    this.camera.lookAt(lookTarget);
   }
 }

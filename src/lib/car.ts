@@ -252,10 +252,10 @@ export class Car {
 
         const yawQuat = new THREE.Quaternion().setFromAxisAngle(faceNormal, angle);
         const targetQuat = yawQuat.multiply(baseQuat);
-        this.mesh.quaternion.slerp(targetQuat, 0.08);
+        this.mesh.quaternion.copy(targetQuat);
       }
     } else {
-      this.mesh.quaternion.slerp(baseQuat, 0.08);
+      this.mesh.quaternion.copy(baseQuat);
     }
   }
 
