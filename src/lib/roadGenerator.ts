@@ -507,6 +507,14 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     grids[node.face][node.row][node.col] = tile;
   }
 
+  // Random chance for center tile (1,1) of each face to become a 4-way intersection
+  for (const f of faces) {
+    const center = grids[f][1][1];
+    if (center.type.startsWith("road-") && Math.random() < 0.3) {
+      grids[f][1][1] = { type: "road-cross", rotation: 0 };
+    }
+  }
+
   return grids;
 }
 
