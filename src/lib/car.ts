@@ -9,7 +9,7 @@ const HALF = 1.5;
 /** Car that drives smoothly along the road path on the cube surface */
 export class Car {
   mesh: THREE.Group;
-  crashed = false;
+  crashed = false; // unused for now
 
   // Path following
   private pathIndex = 0;
