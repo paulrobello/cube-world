@@ -105,18 +105,17 @@ export class Car {
     // Interpolate position
     const targetPos = currPos.clone().lerp(nextPos, this.progress);
 
-    // Add hover offset along face normal
+    // Hover offset along face normal
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
-    const faceNormal = getFaceNormal(currentFace);
+    const { normal: faceNormal, euler: faceEuler } = getFaceTransform(currentFace);
     targetPos.add(faceNormal.clone().multiplyScalar(0.15));
 
     this.mesh.position.copy(targetPos);
 
-    // Orientation: align car's local Y to face normal (flat on face)
-    const baseQuat = new THREE.Quaternion();
-    baseQuat.setFromUnitVectors(new THREE.Vector3(0, 1, 0), faceNormal);
+    // Orientation: use face euler as base (exactly matches renderer)
+    const baseQuat = new THREE.Quaternion().setFromEuler(faceEuler);
 
-    // Then rotate on the face plane to point in move direction
+    // Then yaw on the face plane to point in move direction
     const moveDir = nextPos.clone().sub(currPos);
     if (moveDir.lengthSq() > 0.001) {
       const forward = moveDir.normalize();
@@ -124,8 +123,6 @@ export class Car {
       forward.sub(faceNormal.clone().multiplyScalar(forward.dot(faceNormal))).normalize();
 
       if (forward.lengthSq() > 0.001) {
-        // Find the angle on the face plane between default forward and actual forward
-        // Default forward after baseQuat: the car's local +Z maps to world via baseQuat
         const defaultForward = new THREE.Vector3(0, 0, 1).applyQuaternion(baseQuat);
         const defaultRight = new THREE.Vector3(1, 0, 0).applyQuaternion(baseQuat);
 
@@ -142,20 +139,17 @@ export class Car {
     }
   }
 
-  /** Convert a path node to world position on cube surface */
+  /** Convert a path node to world position on cube surface.
+   *  Uses the EXACT same transforms as cubeRenderer.rebuild() */
   private nodeToWorldPos(node: PathNode): THREE.Vector3 {
-    // Tile position in face-local XZ plane (same as cubeRenderer)
     const localX = (node.col - 1) * TILE_SIZE;
     const localZ = (node.row - 1) * TILE_SIZE;
     const localPos = new THREE.Vector3(localX, 0, localZ);
 
-    // Apply same face transform as cubeRenderer
-    const faceNormal = getFaceNormal(node.face);
-    const faceQuat = new THREE.Quaternion();
-    faceQuat.setFromUnitVectors(new THREE.Vector3(0, 1, 0), faceNormal);
-
-    localPos.applyQuaternion(faceQuat);
-    localPos.add(faceNormal.clone().multiplyScalar(HALF));
+    // Apply the exact same rotation + translation as cubeRenderer
+    const { euler, offset } = getFaceTransform(node.face);
+    localPos.applyEuler(euler);
+    localPos.add(offset);
 
     return localPos;
   }
@@ -172,13 +166,20 @@ export class Car {
   }
 }
 
-function getFaceNormal(face: FaceId): THREE.Vector3 {
+/** Exact same transforms as cubeRenderer.rebuild() */
+function getFaceTransform(face: FaceId): { euler: THREE.Euler; offset: THREE.Vector3; normal: THREE.Vector3 } {
   switch (face) {
-    case "top": return new THREE.Vector3(0, 1, 0);
-    case "bottom": return new THREE.Vector3(0, -1, 0);
-    case "front": return new THREE.Vector3(0, 0, 1);
-    case "back": return new THREE.Vector3(0, 0, -1);
-    case "right": return new THREE.Vector3(1, 0, 0);
-    case "left": return new THREE.Vector3(-1, 0, 0);
+    case "top":
+      return { euler: new THREE.Euler(0, 0, 0), offset: new THREE.Vector3(0, HALF, 0), normal: new THREE.Vector3(0, 1, 0) };
+    case "bottom":
+      return { euler: new THREE.Euler(Math.PI, 0, 0), offset: new THREE.Vector3(0, -HALF, 0), normal: new THREE.Vector3(0, -1, 0) };
+    case "front":
+      return { euler: new THREE.Euler(-Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, HALF), normal: new THREE.Vector3(0, 0, 1) };
+    case "back":
+      return { euler: new THREE.Euler(Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, -HALF), normal: new THREE.Vector3(0, 0, -1) };
+    case "right":
+      return { euler: new THREE.Euler(0, 0, -Math.PI / 2), offset: new THREE.Vector3(HALF, 0, 0), normal: new THREE.Vector3(1, 0, 0) };
+    case "left":
+      return { euler: new THREE.Euler(0, 0, Math.PI / 2), offset: new THREE.Vector3(-HALF, 0, 0), normal: new THREE.Vector3(-1, 0, 0) };
   }
 }
