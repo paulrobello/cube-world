@@ -507,11 +507,10 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     grids[node.face][node.row][node.col] = tile;
   }
 
-  // Upgrade center tile to T or 4-way intersection based on adjacent roads
+  // Upgrade center tile to T or 4-way intersection ONLY when enough adjacent roads exist
   for (const f of faces) {
     const center = grids[f][1][1];
     if (!center.type.startsWith("road-")) continue;
-    if (Math.random() > 0.4) continue; // 40% chance to try intersection
 
     // Check which neighbors are roads
     const hasNorth = grids[f][0][1].type.startsWith("road-");
@@ -520,18 +519,19 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     const hasEast = grids[f][1][2].type.startsWith("road-");
     const roadCount = [hasNorth, hasSouth, hasWest, hasEast].filter(Boolean).length;
 
+    // Only upgrade if there are strictly more roads than the path provides (3+)
     if (roadCount >= 4) {
       grids[f][1][1] = { type: "road-cross", rotation: 0 };
-    } else if (roadCount === 3) {
+    } else if (roadCount >= 3) {
       // T-tile at rot=0: straight along Z (N-S) + branch to +X (E). Missing: west.
-      // So rotation tells us which side is missing:
       let rot = 0;
-      if (!hasWest) rot = 0;         // missing west (default T shape)
-      else if (!hasEast) rot = 180;  // missing east
-      else if (!hasNorth) rot = 90;  // missing north
-      else if (!hasSouth) rot = 270; // missing south
+      if (!hasWest) rot = 0;
+      else if (!hasEast) rot = 180;
+      else if (!hasNorth) rot = 90;
+      else if (!hasSouth) rot = 270;
       grids[f][1][1] = { type: "road-tee", rotation: rot };
     }
+    // roadCount <= 2: leave as-is (normal road tile from the path)
   }
 
   return grids;
