@@ -177,9 +177,18 @@ panel.appendChild(dnLabel);
 const dnRow = document.createElement("div");
 dnRow.style.cssText = "display: flex; gap: 4px;";
 
-const btnCycle = makeBtn("🔄 Cycle", () => { environment.mode = "cycle"; updateActiveBtn(); });
-const btnDay = makeBtn("☀️ Day", () => { environment.mode = "day"; updateActiveBtn(); });
-const btnNight = makeBtn("🌙 Night", () => { environment.mode = "night"; updateActiveBtn(); });
+function setMode(mode: "cycle" | "day" | "night") {
+  environment.mode = mode;
+  localStorage.setItem("cw-dn-mode", mode);
+  updateActiveBtn();
+}
+const savedMode = localStorage.getItem("cw-dn-mode") as "cycle" | "day" | "night" | null;
+if (savedMode && ["cycle", "day", "night"].includes(savedMode)) {
+  environment.mode = savedMode;
+}
+const btnCycle = makeBtn("🔄 Cycle", () => setMode("cycle"));
+const btnDay = makeBtn("☀️ Day", () => setMode("day"));
+const btnNight = makeBtn("🌙 Night", () => setMode("night"));
 dnRow.append(btnCycle, btnDay, btnNight);
 panel.appendChild(dnRow);
 
