@@ -1184,6 +1184,267 @@ function createHouse(g: THREE.Group): void {
     mb.position.set(mbX, 0.09, 0.42);
     g.add(mb);
   }
+
+  // === NEW FEATURES ===
+
+  // Shutters on front windows (match roof color)
+  {
+    const shutterMat = new THREE.MeshLambertMaterial({ color: roofMat.color.getHex() });
+    const winSpacing2 = w / (frontWinCount + 1);
+    for (let i = 1; i <= frontWinCount; i++) {
+      const wx = -w / 2 + winSpacing2 * i;
+      if (Math.abs(wx - doorX) < 0.04) continue;
+      // Left shutter
+      const sL = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.038), shutterMat);
+      sL.position.set(wx - 0.024, h * 0.6, d / 2 + 0.002);
+      g.add(sL);
+      // Right shutter
+      const sR = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.038), shutterMat);
+      sR.position.set(wx + 0.024, h * 0.6, d / 2 + 0.002);
+      g.add(sR);
+    }
+  }
+
+  // Garage (30% chance)
+  if (Math.random() < 0.3) {
+    const gSide = Math.random() > 0.5 ? 1 : -1;
+    const gW = 0.12 + Math.random() * 0.04;
+    const gH = h * 0.8;
+    const gD = d * 0.7;
+    const garageMat = new THREE.MeshLambertMaterial({ color: houseMat.color.getHex() });
+    const garage = new THREE.Mesh(new THREE.BoxGeometry(gW, gH, gD), garageMat);
+    garage.position.set(gSide * (w / 2 + gW / 2), gH / 2, 0);
+    g.add(garage);
+    // Garage roof (flat)
+    const grMat = new THREE.MeshLambertMaterial({ color: roofMat.color.getHex() });
+    const gr = new THREE.Mesh(new THREE.BoxGeometry(gW + 0.02, 0.015, gD + 0.02), grMat);
+    gr.position.set(gSide * (w / 2 + gW / 2), gH + 0.007, 0);
+    g.add(gr);
+    // Garage door
+    const gdMat = new THREE.MeshLambertMaterial({ color: 0x444444 });
+    const gd = new THREE.Mesh(new THREE.PlaneGeometry(gW * 0.7, gH * 0.75), gdMat);
+    gd.position.set(gSide * (w / 2 + gW / 2), gH * 0.4, gD / 2 + 0.002);
+    g.add(gd);
+  }
+
+  // Porch (40% chance)
+  if (Math.random() < 0.4) {
+    const porchW = doorW + 0.08;
+    const porchD = 0.06;
+    const porchH = doorH + 0.02;
+    const porchMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+    // Two pillars
+    const pillarGeo = new THREE.CylinderGeometry(0.006, 0.006, porchH, 6);
+    const pL = new THREE.Mesh(pillarGeo, porchMat);
+    pL.position.set(doorX - porchW / 2, porchH / 2, d / 2 + porchD);
+    g.add(pL);
+    const pR = new THREE.Mesh(pillarGeo, porchMat);
+    pR.position.set(doorX + porchW / 2, porchH / 2, d / 2 + porchD);
+    g.add(pR);
+    // Porch roof
+    const prGeo = new THREE.BoxGeometry(porchW + 0.02, 0.01, porchD + 0.02);
+    const pr = new THREE.Mesh(prGeo, new THREE.MeshLambertMaterial({ color: roofMat.color.getHex() }));
+    pr.position.set(doorX, porchH, d / 2 + porchD / 2);
+    g.add(pr);
+    // Porch light (small glowing sphere)
+    const plMat = new THREE.MeshBasicMaterial({ color: 0xffee88 });
+    streetLightMaterials.push(plMat);
+    const pl = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), plMat);
+    pl.position.set(doorX, porchH - 0.02, d / 2 + porchD);
+    g.add(pl);
+    // Porch floor
+    const pf = new THREE.Mesh(new THREE.BoxGeometry(porchW, 0.005, porchD), new THREE.MeshLambertMaterial({ color: 0x999999 }));
+    pf.position.set(doorX, 0.003, d / 2 + porchD / 2);
+    g.add(pf);
+  }
+
+  // Second story (20% chance)
+  if (Math.random() < 0.2) {
+    const s2W = w * 0.8;
+    const s2H = h * 0.7;
+    const s2D = d * 0.7;
+    const s2 = new THREE.Mesh(new THREE.BoxGeometry(s2W, s2H, s2D), houseMat);
+    s2.position.set(0, h + s2H / 2, -d * 0.1);
+    g.add(s2);
+    // Second story roof
+    const s2RoofH = 0.05;
+    const s2RoofShape = new THREE.Shape();
+    s2RoofShape.moveTo(-s2W / 2 - 0.01, 0);
+    s2RoofShape.lineTo(0, s2RoofH);
+    s2RoofShape.lineTo(s2W / 2 + 0.01, 0);
+    s2RoofShape.lineTo(-s2W / 2 - 0.01, 0);
+    const s2RoofGeo = new THREE.ExtrudeGeometry(s2RoofShape, { depth: s2D + 0.02, bevelEnabled: false });
+    const s2Roof = new THREE.Mesh(s2RoofGeo, roofMat);
+    s2Roof.position.set(0, h + s2H, -d * 0.1 - s2D / 2 - 0.01);
+    g.add(s2Roof);
+    // Second story windows
+    const s2WinMat = new THREE.MeshBasicMaterial({ color: 0x223344, transparent: true, opacity: 0.7 });
+    windowMaterials.push(s2WinMat);
+    const s2WinCount = s2W > 0.25 ? 2 : 1;
+    const s2Spacing = s2W / (s2WinCount + 1);
+    for (let i = 1; i <= s2WinCount; i++) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.03), s2WinMat);
+      win.position.set(-s2W / 2 + s2Spacing * i, h + s2H * 0.55, -d * 0.1 + s2D / 2 + 0.002);
+      g.add(win);
+    }
+  }
+
+  // Bay window (25% chance)
+  if (Math.random() < 0.25) {
+    const bwW = 0.06;
+    const bwH = 0.04;
+    const bwD = 0.025;
+    const bwX = doorX + (Math.random() > 0.5 ? 1 : -1) * (doorW + 0.04 + Math.random() * 0.03);
+    if (Math.abs(bwX) < w / 2 - 0.02) {
+      const bwMat = new THREE.MeshLambertMaterial({ color: houseMat.color.getHex() });
+      const bw = new THREE.Mesh(new THREE.BoxGeometry(bwW, bwH, bwD), bwMat);
+      bw.position.set(bwX, h * 0.55, d / 2 + bwD / 2);
+      g.add(bw);
+      // Bay window glass
+      const bwGlass = new THREE.MeshBasicMaterial({ color: 0x223344, transparent: true, opacity: 0.7 });
+      windowMaterials.push(bwGlass);
+      const bwFront = new THREE.Mesh(new THREE.PlaneGeometry(bwW - 0.005, bwH - 0.005), bwGlass);
+      bwFront.position.set(bwX, h * 0.55, d / 2 + bwD + 0.002);
+      g.add(bwFront);
+    }
+  }
+
+  // Fence (35% chance)
+  if (Math.random() < 0.35) {
+    const fenceColor = Math.random() > 0.5 ? 0xeeeeee : 0x886644;
+    const fenceMat = new THREE.MeshLambertMaterial({ color: fenceColor });
+    const fenceZ = 0.44;
+    const fenceH = 0.035;
+    const postCount = 8 + Math.floor(Math.random() * 5);
+    const fenceSpan = 0.8;
+    // Horizontal rail
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(fenceSpan, 0.004, 0.004), fenceMat);
+    rail.position.set(0, fenceH * 0.7, fenceZ);
+    g.add(rail);
+    // Posts
+    for (let i = 0; i <= postCount; i++) {
+      const px = -fenceSpan / 2 + (fenceSpan / postCount) * i;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.005, fenceH, 0.005), fenceMat);
+      post.position.set(px, fenceH / 2, fenceZ);
+      g.add(post);
+    }
+  }
+
+  // Garden patch (30% chance)
+  if (Math.random() < 0.3) {
+    const gpX = (Math.random() > 0.5 ? 1 : -1) * (w / 2 + 0.08 + Math.random() * 0.04);
+    const gpZ = d / 2 - 0.05 + Math.random() * 0.15;
+    const gpW = 0.08 + Math.random() * 0.04;
+    const gpD = 0.06 + Math.random() * 0.03;
+    // Dirt patch
+    const dirt = new THREE.Mesh(new THREE.PlaneGeometry(gpW, gpD), new THREE.MeshLambertMaterial({ color: 0x664422 }));
+    dirt.rotation.x = -Math.PI / 2;
+    dirt.position.set(gpX, 0.002, gpZ);
+    g.add(dirt);
+    // Tiny flowers/veggies
+    const flowerColors = [0xff4444, 0xffaa22, 0xff66cc, 0x44cc44, 0xffff44];
+    for (let i = 0; i < 4 + Math.floor(Math.random() * 5); i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.005, 4, 4),
+        new THREE.MeshLambertMaterial({ color: flowerColors[Math.floor(Math.random() * flowerColors.length)] })
+      );
+      dot.position.set(
+        gpX + (Math.random() - 0.5) * gpW * 0.8,
+        0.006,
+        gpZ + (Math.random() - 0.5) * gpD * 0.8
+      );
+      g.add(dot);
+    }
+  }
+
+  // Lawn ornament (15% chance)
+  if (Math.random() < 0.15) {
+    const loX = (Math.random() - 0.5) * 0.3;
+    const loZ = d / 2 + 0.1 + Math.random() * 0.1;
+    const loColor = [0xcc3333, 0x3366cc, 0xcccccc, 0xddaa44][Math.floor(Math.random() * 4)];
+    const loMat = new THREE.MeshLambertMaterial({ color: loColor });
+    if (Math.random() > 0.5) {
+      // Bird bath style
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.03, 6), loMat);
+      base.position.set(loX, 0.015, loZ);
+      g.add(base);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.008, 0.008, 6), loMat);
+      bowl.position.set(loX, 0.035, loZ);
+      g.add(bowl);
+    } else {
+      // Gnome style (cone + sphere)
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.03, 6), loMat);
+      body.position.set(loX, 0.015, loZ);
+      g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), new THREE.MeshLambertMaterial({ color: 0xffccaa }));
+      head.position.set(loX, 0.035, loZ);
+      g.add(head);
+    }
+  }
+
+  // Tree in yard (40% chance)
+  if (Math.random() < 0.4) {
+    const tree = Math.random() > 0.5 ? createDeciduousTree(false) : createBushyTree();
+    tree.scale.setScalar(0.3 + Math.random() * 0.2);
+    const tx = (Math.random() > 0.5 ? 1 : -1) * (w / 2 + 0.08 + Math.random() * 0.1);
+    tree.position.set(tx, 0, -d / 2 + Math.random() * 0.15);
+    g.add(tree);
+  }
+
+  // Trash/recycling bins (25% chance)
+  if (Math.random() < 0.25) {
+    const binSide = Math.random() > 0.5 ? 1 : -1;
+    const binColors = [0x333333, 0x225588, 0x228833];
+    for (let i = 0; i < 1 + Math.floor(Math.random() * 2); i++) {
+      const bin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.018, 0.03, 0.015),
+        new THREE.MeshLambertMaterial({ color: binColors[i % binColors.length] })
+      );
+      bin.position.set(binSide * (w / 2 + 0.03), 0.015, -d / 2 + 0.05 + i * 0.025);
+      g.add(bin);
+    }
+  }
+
+  // Dormer window (25% chance — only makes sense on pitched roof)
+  if (Math.random() < 0.25) {
+    const dmSide = (Math.random() - 0.5) * w * 0.3;
+    const dmW = 0.04;
+    const dmH = 0.035;
+    const dmD = 0.03;
+    const dmY = h + roofH * 0.3;
+    const dmZ = d * 0.15;
+    const dm = new THREE.Mesh(new THREE.BoxGeometry(dmW, dmH, dmD), houseMat);
+    dm.position.set(dmSide, dmY, dmZ);
+    g.add(dm);
+    // Dormer mini-roof
+    const dmRoof = new THREE.Mesh(new THREE.BoxGeometry(dmW + 0.01, 0.008, dmD + 0.01), roofMat);
+    dmRoof.position.set(dmSide, dmY + dmH / 2 + 0.004, dmZ);
+    g.add(dmRoof);
+    // Dormer window
+    const dmWinMat = new THREE.MeshBasicMaterial({ color: 0x223344, transparent: true, opacity: 0.7 });
+    windowMaterials.push(dmWinMat);
+    const dmWin = new THREE.Mesh(new THREE.PlaneGeometry(dmW * 0.6, dmH * 0.6), dmWinMat);
+    dmWin.position.set(dmSide, dmY, dmZ + dmD / 2 + 0.002);
+    g.add(dmWin);
+  }
+
+  // Solar panels (15% chance)
+  if (Math.random() < 0.15) {
+    const panelMat = new THREE.MeshLambertMaterial({ color: 0x222244 });
+    const panelCount = 2 + Math.floor(Math.random() * 3);
+    const panelW = 0.05;
+    const panelD = 0.04;
+    for (let i = 0; i < panelCount; i++) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.005, panelD), panelMat);
+      const px = -w / 4 + i * (panelW + 0.01);
+      // Place on roof slope (approximate Y)
+      const pz = -d * 0.15;
+      const py = h + roofH * 0.4;
+      panel.position.set(px, py, pz);
+      panel.rotation.x = -0.15; // slight tilt matching roof
+      g.add(panel);
+    }
+  }
 }
 
 // ==================== POND TILE ====================
