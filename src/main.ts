@@ -115,7 +115,7 @@ function buildDestinationMarkers(): void {
     const pos = getPathNodeWorldPos(node);
     const { normal } = getPathNodeFaceTransform(node.face);
     // Floating marker above the tile
-    const marker = createDestinationMarker(dest.type, dest.visited);
+    const marker = createDestinationMarker(dest.type, dest.visited, normal);
     marker.position.copy(pos).add(normal.clone().multiplyScalar(0.6));
     marker.userData.destIdx = car.destinations.indexOf(dest);
     marker.userData.normal = normal.clone();
@@ -124,7 +124,7 @@ function buildDestinationMarkers(): void {
   }
 }
 
-function createDestinationMarker(emoji: string, visited: boolean): THREE.Group {
+function createDestinationMarker(emoji: string, visited: boolean, normal: THREE.Vector3): THREE.Group {
   const group = new THREE.Group();
 
   // Glowing beacon
@@ -149,10 +149,11 @@ function createDestinationMarker(emoji: string, visited: boolean): THREE.Group {
     group.add(sprite);
   }
 
-  // Thin line down to surface
+  // Thin line down to surface (along negative face normal)
+  const lineEnd = normal.clone().multiplyScalar(-0.5);
   const lineGeo = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, -0.5, 0),
+    lineEnd,
   ]);
   const lineMat = new THREE.LineBasicMaterial({
     color: visited ? 0x444444 : 0x00ff88,
