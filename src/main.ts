@@ -110,8 +110,8 @@ function animate(): void {
   // Update car lights
   car.updateNightLights(dayFactor);
 
-  // Regenerate world after 3 laps
-  if (car.laps >= 3) {
+  // Regenerate world after 1 lap
+  if (car.laps >= 1) {
     cubeState.regenerate();
     resetTileTracking();
     cubeRenderer.rebuild(cubeState);
