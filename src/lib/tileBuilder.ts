@@ -50,7 +50,7 @@ function createBasePlane(color: number): THREE.Mesh {
 function createRoadStraight(): THREE.Group {
   const g = new THREE.Group();
   // Road base
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x666666));
   // Center line (dashed yellow)
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
@@ -69,12 +69,18 @@ function createRoadStraight(): THREE.Group {
   }
   // 3D curbs (visible from any angle)
   for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.06, 0.03, TILE_SIZE);
-    const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
     const curb = new THREE.Mesh(curbGeo, curbMat);
-    curb.position.set(x, 0.015, 0);
+    curb.position.set(x, 0.03, 0);
     g.add(curb);
   }
+  // Raised center divider (3D, visible from any angle)
+  const dividerGeo = new THREE.BoxGeometry(0.05, 0.04, 0.7);
+  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const divider = new THREE.Mesh(dividerGeo, dividerMat);
+  divider.position.set(0, 0.02, 0);
+  g.add(divider);
   // Grass shoulders
   for (const x of [-0.47, 0.47]) {
     const shoulderGeo = new THREE.PlaneGeometry(0.06, TILE_SIZE);
@@ -89,7 +95,7 @@ function createRoadStraight(): THREE.Group {
 
 function createRoadTurn(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x666666));
   // Curved center line using a tube for consistent width
   const curve = new THREE.QuadraticBezierCurve3(
     new THREE.Vector3(0, 0.01, -0.4),
@@ -119,7 +125,7 @@ function createRoadTurn(): THREE.Group {
 
 function createRoadCross(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x666666));
   // Cross pattern lines
   for (const rot of [0, Math.PI / 2]) {
     const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
@@ -135,7 +141,7 @@ function createRoadCross(): THREE.Group {
 
 function createRoadTee(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x666666));
   // Straight line
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
