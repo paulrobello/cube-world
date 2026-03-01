@@ -149,7 +149,7 @@ function createRoadTurn(): THREE.Group {
 
   // Yellow center divider — segmented arc from -Z edge center (0,0,-0.5) to +X edge center (0.5,0,0)
   // Arc centered at inner corner (0.5, 0, -0.5), radius 0.5, from angle π to π/2
-  const segments = 8;
+  const segments = 16;
   const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const arcCX = 0.5, arcCZ = -0.5, arcR = 0.5;
   for (let i = 0; i < segments; i++) {
