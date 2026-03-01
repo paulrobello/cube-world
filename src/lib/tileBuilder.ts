@@ -2038,18 +2038,18 @@ export function createStopSign(pos: THREE.Vector3, normal: THREE.Vector3): THREE
 
   // Pole
   const poleMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
-  const poleGeo = new THREE.CylinderGeometry(0.008, 0.01, 0.2, 5);
+  const poleGeo = new THREE.CylinderGeometry(0.012, 0.015, 0.25, 5);
   const pole = new THREE.Mesh(poleGeo, poleMat);
   const poleQuat = new THREE.Quaternion().setFromUnitVectors(
     new THREE.Vector3(0, 1, 0), up
   );
   pole.quaternion.copy(poleQuat);
-  pole.position.copy(basePos).add(up.clone().multiplyScalar(0.1));
+  pole.position.copy(basePos).add(up.clone().multiplyScalar(0.125));
   g.add(pole);
 
   // Octagonal stop sign
   const octShape = new THREE.Shape();
-  const signR = 0.03;
+  const signR = 0.06;
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2 - Math.PI / 8;
     const x = Math.cos(angle) * signR;
@@ -2064,7 +2064,7 @@ export function createStopSign(pos: THREE.Vector3, normal: THREE.Vector3): THREE
   const sign = new THREE.Mesh(signGeo, signMat);
 
   // Orient sign to face outward from cube face, on top of pole
-  const signPos = basePos.clone().add(up.clone().multiplyScalar(0.22));
+  const signPos = basePos.clone().add(up.clone().multiplyScalar(0.28));
   sign.position.copy(signPos);
 
   // Align sign face perpendicular to face normal - sign should face along the road

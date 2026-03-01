@@ -249,14 +249,15 @@ export class Car {
       this.decelerating = true;
     }
 
-    if (this.decelerating) {
-      // Smooth deceleration (ease out)
-      this.currentSpeed = Math.max(0.05, this.currentSpeed - dt * 2.0);
+    if (this.decelerating && approaching) {
+      // Smooth deceleration
+      this.currentSpeed = Math.max(0.05, this.currentSpeed - dt * 3.0);
       this.braking = true;
     } else {
       // Smooth acceleration back to normal
-      this.currentSpeed = Math.min(this.speed, this.currentSpeed + dt * 1.5);
-      this.braking = this.currentSpeed < this.speed * 0.8;
+      this.decelerating = false;
+      this.currentSpeed = Math.min(this.speed, this.currentSpeed + dt * 3.0);
+      this.braking = false;
     }
 
     // Advance along path
@@ -297,7 +298,7 @@ export class Car {
       if (currentNode) {
         const currentTile = cubeState.faces[currentNode.face][currentNode.row][currentNode.col];
         if (currentTile.type === "road-tee" && this.decelerating) {
-          this.stopSignTimer = 1.5;
+          this.stopSignTimer = 1.0;
           this.progress = 0;
           this.currentSpeed = 0;
           break;
