@@ -235,25 +235,28 @@ function createRoadTurn(): THREE.Group {
 
   // Outer curbs — the two closed edges (+Z south, -X west)
   // Outer curbs trimmed to meet at corner without overlapping
-  // South curb (+Z closed edge): from -0.5 to +0.42 (stops before +X road opening)
-  const southLen = 0.5 + 0.42; // 0.92
+  // South curb (+Z closed edge): from -0.5 to +0.34 (stops before +X road opening at +0.42)
+  const southLen = 0.84;
   const southCurb = new THREE.Mesh(new THREE.BoxGeometry(southLen, 0.06, 0.08), curbMat);
   southCurb.position.set(-0.5 + southLen / 2, 0.03, 0.42);
   g.add(southCurb);
-  // West curb (-X closed edge): from +0.5 to -0.42 (stops before -Z road opening)
-  const westLen = 0.5 + 0.42; // 0.92
+  // West curb (-X closed edge): from +0.5 to -0.34 (stops before -Z road opening at -0.42)
+  const westLen = 0.84;
   const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, westLen), curbMat);
   westCurb.position.set(-0.42, 0.03, 0.5 - westLen / 2);
   g.add(westCurb);
 
   // Inner curb arc — same center (0.5, 0, -0.5), tight radius
   const innerR = 0.08;
-  const innerSegs = 8;
+  const innerSegs = 6;
+  // Sweep slightly beyond 90° to overlap with adjacent straight curbs
+  const arcSweep = Math.PI / 2 + 0.3;
+  const arcStart = Math.PI + 0.15; // start slightly before
   for (let i = 0; i < innerSegs; i++) {
-    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
-    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
+    const a0 = arcStart - arcSweep * (i / innerSegs);
+    const a1 = arcStart - arcSweep * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
-    const arcLen = innerR * Math.abs(a1 - a0) + 0.06;
+    const arcLen = innerR * Math.abs(a1 - a0) + 0.08;
     const curb = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.06, arcLen),
       curbMat
