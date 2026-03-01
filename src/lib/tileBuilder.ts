@@ -192,7 +192,7 @@ function createRoadStraight(): THREE.Group {
   // Curbs
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
   for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE + 0.04);
+    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
     g.add(curb);
@@ -235,12 +235,12 @@ function createRoadTurn(): THREE.Group {
 
   // Outer curbs — the two closed edges (+Z south, -X west)
   // Outer curbs trimmed to meet at corner without overlapping
-  // South curb (+Z edge): full tile width + overlap on both ends
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE + 0.08, 0.06, 0.08), curbMat);
+  // South curb (+Z closed edge)
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
   southCurb.position.set(0, 0.03, 0.42);
   g.add(southCurb);
-  // West curb (-X edge): full tile height + overlap on both ends
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE + 0.08), curbMat);
+  // West curb (-X closed edge)
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
 
