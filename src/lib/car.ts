@@ -101,11 +101,18 @@ export class Car {
     const currPos = this.nodeToWorldPos(path[currIdx]);
     const nextPos = this.nodeToWorldPos(path[safeNext]);
 
-    // Smooth position
-    const targetPos = currPos.lerp(nextPos, this.progress);
-    // Push slightly outward from cube center
-    const outward = targetPos.clone().normalize();
-    targetPos.add(outward.multiplyScalar(0.12));
+    // Spherical-style interpolation: lerp then project back onto cube surface
+    // This keeps the car on the surface instead of cutting through corners
+    const targetPos = currPos.clone().lerp(nextPos, this.progress);
+    const surfaceDist = HALF + 0.12; // cube half-size + car hover height
+    // Project onto cube surface: normalize to the max component (cube, not sphere)
+    const ax = Math.abs(targetPos.x);
+    const ay = Math.abs(targetPos.y);
+    const az = Math.abs(targetPos.z);
+    const maxComp = Math.max(ax, ay, az);
+    if (maxComp > 0.01) {
+      targetPos.multiplyScalar(surfaceDist / maxComp);
+    }
 
     this.mesh.position.lerp(targetPos, 0.15);
 
