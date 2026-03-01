@@ -43,11 +43,11 @@ export class AirFreshener {
     };
     const setOrder = (mesh: THREE.Mesh) => { mesh.renderOrder = 9999; };
 
-    // String hanging down from pivot (0,0,0)
-    const stringGeo = new THREE.CylinderGeometry(0.001, 0.001, 0.04, 3);
+    // String hanging down from pivot (0,0,0) — long enough to reach top of view
+    const stringGeo = new THREE.CylinderGeometry(0.001, 0.001, 0.12, 3);
     const string = new THREE.Mesh(stringGeo, mat(0x444444));
     setOrder(string);
-    string.position.y = -0.02;
+    string.position.y = -0.06;
     this.pivot.add(string);
 
     // Tree body — triangle hanging below string
@@ -58,7 +58,7 @@ export class AirFreshener {
     shape.closePath();
     const tree = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(0x2d8c3c));
     setOrder(tree);
-    tree.position.y = -0.04;
+    tree.position.y = -0.12;
     this.pivot.add(tree);
 
     // Small trunk
@@ -103,8 +103,8 @@ export class AirFreshener {
     camera.add(this.group);
     // In camera local space: X=right, Y=up, -Z=forward
     // Small dangling freshener, slightly right of center
-    this.group.position.set(0.005, 0.035, -0.12);
-    this.group.scale.setScalar(0.12);
+    this.group.position.set(0.005, 0.055, -0.12);
+    this.group.scale.setScalar(0.24);
     this.group.visible = true;
   }
 
