@@ -93,13 +93,13 @@ export class CubeRenderer {
           faceGroup.position.set(0, -HALF, 0);
           break;
         case "front":
-          // +Y should point +Z: rotate -90° around X
-          faceGroup.rotation.set(-Math.PI / 2, 0, 0);
+          // +Y should point +Z: rotate +90° around X
+          faceGroup.rotation.set(Math.PI / 2, 0, 0);
           faceGroup.position.set(0, 0, HALF);
           break;
         case "back":
-          // +Y should point -Z: rotate +90° around X, then 180° around Z to keep text readable
-          faceGroup.rotation.set(Math.PI / 2, 0, 0);
+          // +Y should point -Z: rotate -90° around X
+          faceGroup.rotation.set(-Math.PI / 2, 0, 0);
           faceGroup.position.set(0, 0, -HALF);
           break;
         case "right":

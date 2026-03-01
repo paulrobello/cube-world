@@ -176,9 +176,9 @@ function getFaceTransform(face: FaceId): { euler: THREE.Euler; offset: THREE.Vec
     case "bottom":
       return { euler: new THREE.Euler(Math.PI, 0, 0), offset: new THREE.Vector3(0, -HALF, 0), normal: new THREE.Vector3(0, -1, 0) };
     case "front":
-      return { euler: new THREE.Euler(-Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, HALF), normal: new THREE.Vector3(0, 0, 1) };
+      return { euler: new THREE.Euler(Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, HALF), normal: new THREE.Vector3(0, 0, 1) };
     case "back":
-      return { euler: new THREE.Euler(Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, -HALF), normal: new THREE.Vector3(0, 0, -1) };
+      return { euler: new THREE.Euler(-Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, -HALF), normal: new THREE.Vector3(0, 0, -1) };
     case "right":
       return { euler: new THREE.Euler(0, 0, -Math.PI / 2), offset: new THREE.Vector3(HALF, 0, 0), normal: new THREE.Vector3(1, 0, 0) };
     case "left":
