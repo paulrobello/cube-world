@@ -190,12 +190,34 @@ function createRoadStraight(): THREE.Group {
   divider.position.set(0, 0.008, 0);
   g.add(divider);
   // Curbs
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
   for (const x of [-0.42, 0.42]) {
     const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
-    const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
     g.add(curb);
+    // Wedge caps at both ends
+    for (const zSign of [-1, 1]) {
+      const wedgeShape = new THREE.Shape();
+      wedgeShape.moveTo(0, 0);
+      wedgeShape.lineTo(0, 0.06);
+      wedgeShape.lineTo(0.08, 0);
+      wedgeShape.lineTo(0, 0);
+      const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {
+        depth: 0.08,
+        bevelEnabled: false,
+      });
+      const wedge = new THREE.Mesh(wedgeGeo, curbMat);
+      wedge.position.set(x - 0.04, 0, zSign * 0.5);
+      wedge.rotation.y = 0;
+      if (zSign > 0) {
+        wedge.rotation.x = -Math.PI / 2;
+      } else {
+        wedge.rotation.x = Math.PI / 2;
+        wedge.position.y = 0.06;
+      }
+      g.add(wedge);
+    }
   }
   // Street light on one side
   if (Math.random() > 0.4) {
