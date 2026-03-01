@@ -322,8 +322,8 @@ function createGrassBlade(): THREE.Mesh {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   shape.lineTo(0.004, 0);
-  shape.lineTo(0.001, 0.045 + Math.random() * 0.037);
-  shape.lineTo(-0.001, 0.045 + Math.random() * 0.037);
+  shape.lineTo(0.001, 0.034 + Math.random() * 0.028);
+  shape.lineTo(-0.001, 0.034 + Math.random() * 0.028);
   shape.lineTo(-0.004, 0);
   const geo = new THREE.ShapeGeometry(shape);
   const hue = 0.28 + Math.random() * 0.08;
