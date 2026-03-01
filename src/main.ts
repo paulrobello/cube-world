@@ -360,9 +360,12 @@ function animate(): void {
 
     car.update(dt, cubeState, stopped);
 
-    // After visiting all destinations → crash + scramble + new world
+    // After visiting all destinations → gentle regeneration
     if (car.allDestinationsVisited && car.destinations.length > 0) {
-      triggerCrash();
+      cubeState.regenerate();
+      rebuildWorld();
+      car.reset();
+      if (typeof applyCameraMode === "function") applyCameraMode();
     }
 
     // Fallback: also regenerate after 1 lap if no destinations
