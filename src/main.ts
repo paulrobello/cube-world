@@ -243,7 +243,8 @@ function animate(): void {
 
   // Camera
   if (!paused) {
-    cameraCtrl.update(dt, carPos, car.getForwardDirection(), cameraDistance);
+    cameraCtrl.update(dt, carPos, car.currentTravelDir, car.currentFaceNormal, cameraDistance);
+    car.mesh.visible = cameraCtrl.mode !== "hood";
     controls.target.set(0, 0, 0);
     controls.update();
   } else {
@@ -378,17 +379,8 @@ const savedCamMode = localStorage.getItem("cw-cam-mode") || "follow";
 let camModeIdx = Math.max(0, cameraModes.findIndex((m) => m.mode === savedCamMode));
 
 function applyCameraMode() {
-  const mode = cameraModes[camModeIdx].mode;
-  // Detach hood cam if leaving hood mode
-  if (cameraCtrl.isHoodAttached && mode !== "hood") {
-    cameraCtrl.detachHoodCam();
-  }
-  cameraCtrl.mode = mode;
-  // Attach hood cam if entering hood mode
-  if (mode === "hood" && !cameraCtrl.isHoodAttached) {
-    cameraCtrl.attachHoodCam(car.mesh);
-  }
-  car.mesh.visible = mode !== "hood";
+  cameraCtrl.mode = cameraModes[camModeIdx].mode;
+  car.mesh.visible = cameraCtrl.mode !== "hood";
 }
 applyCameraMode();
 

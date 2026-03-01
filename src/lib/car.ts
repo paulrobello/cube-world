@@ -20,6 +20,10 @@ export class Car {
   private headlightMeshMatL: THREE.MeshBasicMaterial;
   private headlightMeshMatR: THREE.MeshBasicMaterial;
 
+  // Exposed for camera
+  currentFaceNormal = new THREE.Vector3(0, 1, 0);
+  currentTravelDir = new THREE.Vector3(0, 0, 1);
+
   // Path following
   private pathIndex = 0;
   private progress = 0;
@@ -216,6 +220,14 @@ export class Car {
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
     const { normal: faceNormal } = getFaceTransform(currentFace);
     targetPos.add(faceNormal.clone().multiplyScalar(0.04));
+
+    // Expose exact travel direction (tangent to face) for camera
+    this.currentFaceNormal.copy(faceNormal);
+    const rawDir = nextPos.clone().sub(currPos);
+    const tangent = rawDir.clone().sub(faceNormal.clone().multiplyScalar(rawDir.dot(faceNormal)));
+    if (tangent.lengthSq() > 0.0001) {
+      this.currentTravelDir.copy(tangent.normalize());
+    }
 
     this.mesh.position.copy(targetPos);
 
