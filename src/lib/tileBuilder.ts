@@ -192,42 +192,11 @@ function createRoadStraight(): THREE.Group {
   // Curbs
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
   for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
+    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE + 0.04);
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
     g.add(curb);
-    // Wedge caps at both ends — taper curb down to road level
-    const cw = 0.08; // curb width
-    const ch = 0.06; // curb height
-    const cl = 0.08; // wedge length along Z
-    for (const zSign of [-1, 1]) {
-      // 6 vertices forming a wedge: full height at curb end, zero at tip
-      const z0 = zSign * 0.5;              // curb end — full height
-      const z1 = zSign * (0.5 + cl);     // extends past tile edge — tapers to road level
-      const verts = new Float32Array([
-        // Triangle 1: top slope
-        x - cw/2, ch, z0,   x + cw/2, ch, z0,   x + cw/2, 0, z1,
-        // Triangle 2: top slope
-        x - cw/2, ch, z0,   x + cw/2, 0, z1,    x - cw/2, 0, z1,
-        // Triangle 3: bottom
-        x - cw/2, 0, z0,    x + cw/2, 0, z1,     x + cw/2, 0, z0,
-        // Triangle 4: bottom
-        x - cw/2, 0, z0,    x - cw/2, 0, z1,     x + cw/2, 0, z1,
-        // Triangle 5: left side
-        x - cw/2, 0, z0,    x - cw/2, ch, z0,    x - cw/2, 0, z1,
-        // Triangle 6: right side
-        x + cw/2, 0, z0,    x + cw/2, 0, z1,     x + cw/2, ch, z0,
-        // Triangle 7: back face (full height end)
-        x - cw/2, 0, z0,    x + cw/2, 0, z0,     x + cw/2, ch, z0,
-        // Triangle 8: back face
-        x - cw/2, 0, z0,    x + cw/2, ch, z0,    x - cw/2, ch, z0,
-      ]);
-      const wedgeGeo = new THREE.BufferGeometry();
-      wedgeGeo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
-      wedgeGeo.computeVertexNormals();
-      const wedge = new THREE.Mesh(wedgeGeo, curbMat);
-      g.add(wedge);
-    }
+    // No end caps — curbs overlap slightly between adjacent tiles
   }
   // Street light on one side
   if (Math.random() > 0.4) {
