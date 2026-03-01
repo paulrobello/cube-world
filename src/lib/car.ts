@@ -275,7 +275,7 @@ export class Car {
         this.direction = -1;
         this.progress = 0;
         this.laps += 0.5;
-        this.pauseTimer = 1.5;
+        this.pauseTimer = 0.0;
         this.decelerating = false;
         this.currentSpeed = 0;
         break;
@@ -284,7 +284,7 @@ export class Car {
         this.direction = 1;
         this.progress = 0;
         this.laps += 0.5;
-        this.pauseTimer = 1.5;
+        this.pauseTimer = 0.0;
         this.decelerating = false;
         this.currentSpeed = 0;
         break;
