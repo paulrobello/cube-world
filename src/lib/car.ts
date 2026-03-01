@@ -160,6 +160,11 @@ export class Car {
     return this.mesh.position.clone();
   }
 
+  /** Expose face euler for debug */
+  getFaceEuler(face: FaceId): THREE.Euler {
+    return getFaceTransform(face).euler;
+  }
+
   reset(): void {
     this.pathIndex = 0;
     this.progress = 0;
