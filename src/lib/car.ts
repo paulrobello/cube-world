@@ -191,11 +191,8 @@ export class Car {
   /** Check if car is approaching a stop (dead-end or stop sign) within N steps */
   private isApproachingStop(cubeState: CubeState, lookAhead: number): boolean {
     const path = cubeState.roadPath;
-    // Check if approaching dead-end
-    if (this.direction === 1 && this.pathIndex >= path.length - 1 - lookAhead) return true;
-    if (this.direction === -1 && this.pathIndex <= lookAhead) return true;
 
-    // Check if approaching a T-junction
+    // Check if approaching a T-junction (has stop sign)
     for (let i = 1; i <= lookAhead; i++) {
       const idx = this.pathIndex + this.direction * i;
       if (idx < 0 || idx >= path.length) break;
