@@ -226,9 +226,11 @@ function animate(): void {
 
     car.update(dt, cubeState, stopped);
 
-    // Check for lap completion → crash sequence
+    // Regenerate world after 1 lap (no crash)
     if (car.laps >= 1) {
-      triggerCrash();
+      cubeState.regenerate();
+      rebuildWorld();
+      car.reset();
     }
   }
 
