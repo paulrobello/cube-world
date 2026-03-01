@@ -1,23 +1,36 @@
 import * as THREE from "three";
 
 /**
- * Environment system: gradient sky dome, sun with glow, clouds, stars, day/night cycle.
- * The cycle period is ~60 seconds.
+ * Environment system: gradient sky dome, sun/moon, clouds, stars,
+ * shooting stars, satellites, bird flocks, day/night cycle.
  */
 
-const CYCLE_DURATION = 60; // seconds for a full day/night cycle
+const CYCLE_DURATION = 60;
 
 export class Environment {
   group: THREE.Group;
   private skyDome: THREE.Mesh;
   private skyMat: THREE.ShaderMaterial;
   private sun: THREE.Group;
+  private sunCore: THREE.Mesh;
+  private sunCoreMat: THREE.MeshBasicMaterial;
+  private sunGlowMat: THREE.SpriteMaterial;
   private sunLight: THREE.PointLight;
+  private moon: THREE.Group;
   private clouds: THREE.Group;
   private stars: THREE.Points;
   private starsMat: THREE.PointsMaterial;
 
-  // Day/night state (0 = noon, 0.5 = midnight, 1 = noon again)
+  // Shooting stars
+  private shootingStars: { mesh: THREE.Mesh; vel: THREE.Vector3; life: number; maxLife: number }[] = [];
+  private shootingStarTimer = 0;
+
+  // Satellites
+  private satellites: { mesh: THREE.Mesh; orbitAngle: number; orbitSpeed: number; orbitTilt: number; orbitR: number }[] = [];
+
+  // Bird flocks
+  private flocks: { group: THREE.Group; center: THREE.Vector3; angle: number; speed: number; birds: THREE.Mesh[] }[] = [];
+
   dayTime = 0;
 
   constructor() {
@@ -64,12 +77,10 @@ export class Environment {
 
     // === Sun ===
     this.sun = new THREE.Group();
-    const sunCore = new THREE.Mesh(
-      new THREE.SphereGeometry(1.2, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xffee88 })
-    );
-    this.sun.add(sunCore);
-    // Glow sprite with radial gradient texture
+    this.sunCoreMat = new THREE.MeshBasicMaterial({ color: 0xffee88 });
+    this.sunCore = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 16), this.sunCoreMat);
+    this.sun.add(this.sunCore);
+
     const glowCanvas = document.createElement("canvas");
     glowCanvas.width = 128;
     glowCanvas.height = 128;
@@ -82,7 +93,7 @@ export class Environment {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
     const glowTex = new THREE.CanvasTexture(glowCanvas);
-    const glowMat = new THREE.SpriteMaterial({
+    this.sunGlowMat = new THREE.SpriteMaterial({
       map: glowTex,
       color: 0xffdd44,
       transparent: true,
@@ -90,13 +101,55 @@ export class Environment {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const glow = new THREE.Sprite(glowMat);
+    const glow = new THREE.Sprite(this.sunGlowMat);
     glow.scale.set(6, 6, 1);
     this.sun.add(glow);
     this.sunLight = new THREE.PointLight(0xffee88, 0.5, 100);
     this.sun.add(this.sunLight);
     this.sun.position.set(15, 20, 10);
     this.group.add(this.sun);
+
+    // === Moon ===
+    this.moon = new THREE.Group();
+    const moonCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.8, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xddddcc })
+    );
+    this.moon.add(moonCore);
+    // Craters
+    const craterMat = new THREE.MeshBasicMaterial({ color: 0xbbbbaa });
+    const craterPositions = [
+      [0.2, 0.3, 0.65], [-0.3, 0.1, 0.7], [0.1, -0.2, 0.72], [-0.15, 0.4, 0.6],
+    ];
+    for (const [cx, cy, cz] of craterPositions) {
+      const crater = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), craterMat);
+      crater.position.set(cx, cy, cz);
+      this.moon.add(crater);
+    }
+    // Moon glow
+    const moonGlowCanvas = document.createElement("canvas");
+    moonGlowCanvas.width = 128;
+    moonGlowCanvas.height = 128;
+    const mctx = moonGlowCanvas.getContext("2d")!;
+    const mgrad = mctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    mgrad.addColorStop(0, "rgba(200, 210, 255, 0.4)");
+    mgrad.addColorStop(0.5, "rgba(150, 170, 220, 0.1)");
+    mgrad.addColorStop(1, "rgba(100, 120, 180, 0.0)");
+    mctx.fillStyle = mgrad;
+    mctx.fillRect(0, 0, 128, 128);
+    const moonGlowTex = new THREE.CanvasTexture(moonGlowCanvas);
+    const moonGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: moonGlowTex,
+      color: 0xaabbff,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    moonGlowSprite.scale.set(4, 4, 1);
+    this.moon.add(moonGlowSprite);
+    this.moon.visible = false;
+    this.group.add(this.moon);
 
     // === Clouds ===
     this.clouds = new THREE.Group();
@@ -144,6 +197,84 @@ export class Environment {
     });
     this.stars = new THREE.Points(starGeo, this.starsMat);
     this.group.add(this.stars);
+
+    // === Satellites (1-2) ===
+    const satCount = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < satCount; i++) {
+      const satMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 4, 4),
+        new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0,
+        })
+      );
+      this.group.add(satMesh);
+      this.satellites.push({
+        mesh: satMesh,
+        orbitAngle: Math.random() * Math.PI * 2,
+        orbitSpeed: 0.15 + Math.random() * 0.1,
+        orbitTilt: Math.random() * Math.PI * 0.6 - 0.3,
+        orbitR: 42 + Math.random() * 4,
+      });
+    }
+
+    // === Bird flocks (3) ===
+    this.createFlocks();
+  }
+
+  private createFlocks(): void {
+    for (let i = 0; i < 3; i++) {
+      const flockGroup = new THREE.Group();
+      const birdMat = new THREE.MeshBasicMaterial({
+        color: 0x222222,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+      });
+      const birds: THREE.Mesh[] = [];
+      const birdCount = 5 + Math.floor(Math.random() * 6);
+      for (let b = 0; b < birdCount; b++) {
+        const bird = this.createBird(birdMat);
+        bird.position.set(
+          (Math.random() - 0.5) * 2,
+          (Math.random() - 0.5) * 0.5,
+          (Math.random() - 0.5) * 2
+        );
+        bird.userData.wingPhase = Math.random() * Math.PI * 2;
+        bird.userData.wingSpeed = 6 + Math.random() * 4;
+        flockGroup.add(bird);
+        birds.push(bird);
+      }
+      const angle = Math.random() * Math.PI * 2;
+      const r = 8 + Math.random() * 6;
+      const y = 5 + Math.random() * 4;
+      flockGroup.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      this.group.add(flockGroup);
+      this.flocks.push({
+        group: flockGroup,
+        center: new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r),
+        angle: angle,
+        speed: 0.08 + Math.random() * 0.06,
+        birds,
+      });
+    }
+  }
+
+  private createBird(mat: THREE.MeshBasicMaterial): THREE.Mesh {
+    // Simple V-shape bird using a custom geometry
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(-0.15, 0.06);
+    shape.lineTo(-0.05, 0);
+    shape.lineTo(0, 0.02);
+    shape.lineTo(0.05, 0);
+    shape.lineTo(0.15, 0.06);
+    shape.lineTo(0, 0);
+    const geo = new THREE.ShapeGeometry(shape);
+    const bird = new THREE.Mesh(geo, mat);
+    bird.scale.setScalar(0.6);
+    return bird;
   }
 
   private createCloud(mat: THREE.MeshBasicMaterial): THREE.Group {
@@ -163,10 +294,8 @@ export class Environment {
     return cloud;
   }
 
-  // "cycle" = auto, "day" = forced day, "night" = forced night
   mode: "cycle" | "day" | "night" = "cycle";
 
-  /** Call every frame with elapsed time */
   update(
     dt: number,
     elapsed: number,
@@ -175,27 +304,33 @@ export class Environment {
     fillLight: THREE.DirectionalLight
   ): void {
     if (this.mode === "day") {
-      this.dayTime = 0; // noon
+      this.dayTime = 0;
     } else if (this.mode === "night") {
-      this.dayTime = 0.5; // midnight
+      this.dayTime = 0.5;
     } else {
       this.dayTime = (elapsed % CYCLE_DURATION) / CYCLE_DURATION;
     }
-    // sunAngle: 0 at noon, PI at midnight
     const sunAngle = this.dayTime * Math.PI * 2;
-    const dayFactor = Math.max(0, Math.cos(sunAngle)); // 1 at noon, 0 at dusk/dawn, 0 at night
+    const dayFactor = Math.max(0, Math.cos(sunAngle));
     const nightFactor = Math.max(0, -Math.cos(sunAngle));
 
-    // === Sun position ===
+    // === Sun position & visibility ===
     const sunDist = 20;
-    // sunAngle=0 at noon → sun should be overhead (high Y)
-    // sunAngle=PI at midnight → sun below horizon
     this.sun.position.set(
       Math.sin(sunAngle) * sunDist * 0.5,
       Math.cos(sunAngle) * sunDist,
       Math.sin(sunAngle * 0.3) * sunDist * 0.3
     );
     this.sun.visible = this.sun.position.y > -2;
+
+    // === Moon (opposite side from sun) ===
+    const moonDist = 18;
+    this.moon.position.set(
+      -Math.sin(sunAngle) * moonDist * 0.4,
+      -Math.cos(sunAngle) * moonDist,
+      -Math.sin(sunAngle * 0.3) * moonDist * 0.3
+    );
+    this.moon.visible = this.moon.position.y > -2;
 
     // === Sky colors ===
     const topDay = new THREE.Color(0x1a6aaa);
@@ -222,22 +357,115 @@ export class Environment {
     // === Stars ===
     this.starsMat.opacity = THREE.MathUtils.lerp(0, 0.9, nightFactor);
 
+    // === Shooting stars (night only) ===
+    this.shootingStarTimer -= dt;
+    if (nightFactor > 0.3 && this.shootingStarTimer <= 0 && this.shootingStars.length < 3) {
+      this.spawnShootingStar();
+      this.shootingStarTimer = 3 + Math.random() * 8; // every 3-11 seconds
+    }
+    for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+      const ss = this.shootingStars[i];
+      ss.life -= dt;
+      ss.mesh.position.add(ss.vel.clone().multiplyScalar(dt));
+      const mat = ss.mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0, (ss.life / ss.maxLife) * nightFactor);
+      if (ss.life <= 0) {
+        this.group.remove(ss.mesh);
+        ss.mesh.geometry.dispose();
+        mat.dispose();
+        this.shootingStars.splice(i, 1);
+      }
+    }
+
+    // === Satellites (night only) ===
+    for (const sat of this.satellites) {
+      sat.orbitAngle += sat.orbitSpeed * dt;
+      const a = sat.orbitAngle;
+      sat.mesh.position.set(
+        Math.cos(a) * sat.orbitR,
+        Math.sin(a) * sat.orbitR * Math.cos(sat.orbitTilt),
+        Math.sin(a) * sat.orbitR * Math.sin(sat.orbitTilt)
+      );
+      const satMat = sat.mesh.material as THREE.MeshBasicMaterial;
+      satMat.opacity = nightFactor > 0.3 ? nightFactor * 0.8 : 0;
+    }
+
+    // === Bird flocks (day only) ===
+    for (const flock of this.flocks) {
+      flock.angle += flock.speed * dt;
+      const r = 8 + Math.sin(elapsed * 0.2 + flock.angle) * 2;
+      flock.group.position.set(
+        Math.cos(flock.angle) * r,
+        flock.center.y + Math.sin(elapsed * 0.3 + flock.angle * 2) * 0.5,
+        Math.sin(flock.angle) * r
+      );
+      // Face direction of travel
+      flock.group.lookAt(
+        Math.cos(flock.angle + 0.1) * r,
+        flock.group.position.y,
+        Math.sin(flock.angle + 0.1) * r
+      );
+      // Visibility + wing flapping
+      for (const bird of flock.birds) {
+        const bmat = bird.material as THREE.MeshBasicMaterial;
+        bmat.opacity = dayFactor > 0.2 ? dayFactor * 0.7 : 0;
+        // Wing flap via Y scale oscillation
+        const wingPhase = bird.userData.wingPhase + elapsed * bird.userData.wingSpeed;
+        bird.scale.y = 0.4 + Math.abs(Math.sin(wingPhase)) * 0.6;
+      }
+    }
+
     // === Clouds orbit ===
     for (const cloud of this.clouds.children) {
       const a = cloud.userData.orbitAngle + elapsed * cloud.userData.orbitSpeed;
       const r = cloud.userData.orbitR;
       cloud.position.x = Math.cos(a) * r;
       cloud.position.z = Math.sin(a) * r;
-      // Dim clouds at night
-      ((cloud as THREE.Group).children[0] as THREE.Mesh).material &&
-        ((cloud as THREE.Group).children.forEach((c) => {
-          const m = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
-          m.opacity = THREE.MathUtils.lerp(0.15, 0.6, t);
-        }));
+      (cloud as THREE.Group).children.forEach((c) => {
+        const m = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        m.opacity = THREE.MathUtils.lerp(0.15, 0.6, t);
+      });
     }
   }
 
-  /** Returns 0 (full night) to 1 (full day) */
+  private spawnShootingStar(): void {
+    // Random start position on the sky sphere
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.PI * 0.15 + Math.random() * Math.PI * 0.35; // upper sky
+    const r = 44;
+    const start = new THREE.Vector3(
+      r * Math.sin(phi) * Math.cos(theta),
+      r * Math.cos(phi),
+      r * Math.sin(phi) * Math.sin(theta)
+    );
+
+    // Streak direction (roughly downward + sideways)
+    const vel = new THREE.Vector3(
+      (Math.random() - 0.5) * 15,
+      -8 - Math.random() * 6,
+      (Math.random() - 0.5) * 15
+    );
+
+    // Elongated mesh for the streak
+    const geo = new THREE.CylinderGeometry(0.03, 0, 1.5, 4);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(start);
+    // Orient along velocity
+    const dir = vel.clone().normalize();
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+
+    this.group.add(mesh);
+    const maxLife = 0.5 + Math.random() * 0.8;
+    this.shootingStars.push({ mesh, vel, life: maxLife, maxLife });
+  }
+
   get dayFactor(): number {
     const sunAngle = this.dayTime * Math.PI * 2;
     return Math.max(0, Math.cos(sunAngle));
