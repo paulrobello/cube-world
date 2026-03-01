@@ -200,7 +200,7 @@ export class Environment {
     const topNight = new THREE.Color(0x050510);
     const midDay = new THREE.Color(0x88bbdd);
     const midNight = new THREE.Color(0x0a0a1e);
-    const botDay = new THREE.Color(0xffcc88);
+    const botDay = new THREE.Color(0xc8ddef);
     const botNight = new THREE.Color(0x0a0a18);
 
     const t = dayFactor;
