@@ -190,7 +190,7 @@ function createTree(): THREE.Group {
 
 function createBuilding(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x888888));
+  g.add(createBasePlane(0x999999));
   // Simple box building
   const h = 0.15 + Math.random() * 0.2;
   const w = 0.3 + Math.random() * 0.2;

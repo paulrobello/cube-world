@@ -23,6 +23,11 @@ export class CubeRenderer {
     // Clear
     this.group.clear();
 
+    // Solid dark core so gaps don't show sky
+    const coreGeo = new THREE.BoxGeometry(2.98, 2.98, 2.98);
+    const coreMat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+    this.group.add(new THREE.Mesh(coreGeo, coreMat));
+
     // Wireframe
     const edgeGeo = new THREE.BoxGeometry(3, 3, 3);
     const edgeMat = new THREE.LineBasicMaterial({ color: 0x444444 });
