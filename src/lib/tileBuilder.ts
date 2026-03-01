@@ -26,6 +26,7 @@ function getStreetLightGlowTex(): THREE.CanvasTexture {
   return _streetLightGlowTex;
 }
 export const pondMeshes: THREE.Mesh[] = [];
+export const pondDucks: { mesh: THREE.Group; cx: number; cz: number; radius: number; speed: number; angle: number }[] = [];
 
 /** Reset shared arrays (call before rebuild) */
 export function resetTileTracking(): void {
@@ -33,6 +34,7 @@ export function resetTileTracking(): void {
   windowMaterials.length = 0;
   streetLightMaterials.length = 0;
   pondMeshes.length = 0;
+  pondDucks.length = 0;
 }
 
 /** Build a 3D mesh for a single tile */
@@ -400,8 +402,16 @@ function createTrees(): THREE.Group {
   for (let i = 0; i < count; i++) {
     const x = (Math.random() - 0.5) * 0.5;
     const z = (Math.random() - 0.5) * 0.5;
-    const isFall = Math.random() > 0.6;
-    const tree = createTree(isFall);
+    const roll = Math.random();
+    let tree: THREE.Group;
+    if (roll < 0.33) {
+      tree = createTree(); // pine — always green
+    } else if (roll < 0.66) {
+      const isFall = Math.random() > 0.6;
+      tree = createDeciduousTree(isFall);
+    } else {
+      tree = createBushyTree();
+    }
     tree.position.set(x, 0, z);
     tree.scale.setScalar(0.6 + Math.random() * 0.4);
     g.add(tree);
@@ -409,7 +419,7 @@ function createTrees(): THREE.Group {
   return g;
 }
 
-function createTree(fallColors = false): THREE.Group {
+function createTree(): THREE.Group {
   const tree = new THREE.Group();
   const trunkGeo = new THREE.CylinderGeometry(0.03, 0.05, 0.18, 6);
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
@@ -422,23 +432,74 @@ function createTree(fallColors = false): THREE.Group {
     const r = 0.14 - i * 0.03;
     const h = 0.1 + Math.random() * 0.03;
     const foliageGeo = new THREE.ConeGeometry(r, h, 6);
-    let hue: number, sat: number, light: number;
-    if (fallColors) {
-      // Orange/red/yellow fall colors
-      hue = 0.05 + Math.random() * 0.08;
-      sat = 0.7 + Math.random() * 0.3;
-      light = 0.35 + i * 0.08;
-    } else {
-      hue = 0.25 + Math.random() * 0.08;
-      sat = 0.6 + Math.random() * 0.2;
-      light = 0.2 + i * 0.08;
-    }
+    const hue = 0.25 + Math.random() * 0.08;
+    const sat = 0.6 + Math.random() * 0.2;
+    const light = 0.2 + i * 0.08;
     const foliageMat = new THREE.MeshLambertMaterial({
       color: new THREE.Color().setHSL(hue, sat, light),
     });
     const foliage = new THREE.Mesh(foliageGeo, foliageMat);
     foliage.position.y = 0.18 + i * 0.07;
     tree.add(foliage);
+  }
+  return tree;
+}
+
+function createDeciduousTree(isFall = false): THREE.Group {
+  const tree = new THREE.Group();
+  const trunkGeo = new THREE.CylinderGeometry(0.025, 0.04, 0.16, 6);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.position.y = 0.08;
+  tree.add(trunk);
+
+  const canopyR = 0.1 + Math.random() * 0.06;
+  const canopyGeo = new THREE.SphereGeometry(canopyR, 8, 6);
+  let hue: number, sat: number, light: number;
+  if (isFall) {
+    const fallHues = [0.02, 0.05, 0.08, 0.12]; // red, orange, yellow-orange, gold
+    hue = fallHues[Math.floor(Math.random() * fallHues.length)];
+    sat = 0.7 + Math.random() * 0.3;
+    light = 0.35 + Math.random() * 0.15;
+  } else {
+    hue = 0.25 + Math.random() * 0.1;
+    sat = 0.5 + Math.random() * 0.3;
+    light = 0.25 + Math.random() * 0.15;
+  }
+  const canopyMat = new THREE.MeshLambertMaterial({
+    color: new THREE.Color().setHSL(hue, sat, light),
+  });
+  const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+  canopy.position.y = 0.2 + canopyR * 0.3;
+  canopy.scale.y = 0.8 + Math.random() * 0.4; // slight oval
+  tree.add(canopy);
+
+  return tree;
+}
+
+function createBushyTree(): THREE.Group {
+  const tree = new THREE.Group();
+  const trunkGeo = new THREE.CylinderGeometry(0.02, 0.035, 0.12, 6);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5230 });
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.position.y = 0.06;
+  tree.add(trunk);
+
+  const sphereCount = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < sphereCount; i++) {
+    const r = 0.06 + Math.random() * 0.04;
+    const geo = new THREE.SphereGeometry(r, 6, 5);
+    const hue = 0.25 + Math.random() * 0.08;
+    const mat = new THREE.MeshLambertMaterial({
+      color: new THREE.Color().setHSL(hue, 0.6 + Math.random() * 0.2, 0.22 + Math.random() * 0.12),
+    });
+    const sphere = new THREE.Mesh(geo, mat);
+    sphere.position.set(
+      (Math.random() - 0.5) * 0.06,
+      0.14 + i * 0.04 + Math.random() * 0.02,
+      (Math.random() - 0.5) * 0.06,
+    );
+    tree.add(sphere);
   }
   return tree;
 }
@@ -699,7 +760,102 @@ function createPond(): THREE.Group {
     g.add(blade);
   }
 
+  // Lily pads floating on the pond surface
+  const lilyCount = 2 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < lilyCount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * baseR * 0.7;
+    const lilyGeo = new THREE.CircleGeometry(0.015 + Math.random() * 0.01, 8);
+    const lilyMat = new THREE.MeshLambertMaterial({ color: 0x2d8a4e, side: THREE.DoubleSide });
+    const lily = new THREE.Mesh(lilyGeo, lilyMat);
+    lily.rotation.x = -Math.PI / 2;
+    lily.position.set(cx + Math.cos(angle) * r, 0.008, cz + Math.sin(angle) * r);
+    g.add(lily);
+    // Small flower on some lily pads
+    if (Math.random() > 0.4) {
+      const flowerColors = [0xff88aa, 0xffaacc, 0xffffff, 0xffee66];
+      const flowerGeo = new THREE.SphereGeometry(0.008, 5, 4);
+      const flowerMat = new THREE.MeshBasicMaterial({
+        color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+      });
+      const flower = new THREE.Mesh(flowerGeo, flowerMat);
+      flower.position.set(lily.position.x, 0.014, lily.position.z);
+      g.add(flower);
+    }
+  }
+
+  // Wildflowers around pond edges
+  const wildflowerCount = 3 + Math.floor(Math.random() * 4);
+  const wildColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xffff66, 0xff4466, 0x88ccff];
+  for (let i = 0; i < wildflowerCount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = baseR + 0.04 + Math.random() * 0.08;
+    const stemH = 0.03 + Math.random() * 0.03;
+    const stemGeo = new THREE.CylinderGeometry(0.002, 0.002, stemH, 3);
+    const stemMat = new THREE.MeshLambertMaterial({ color: 0x3a6b3a });
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    const fx = cx + Math.cos(angle) * r;
+    const fz = cz + Math.sin(angle) * r;
+    stem.position.set(fx, stemH / 2, fz);
+    g.add(stem);
+    const flowerGeo = new THREE.SphereGeometry(0.012, 5, 4);
+    const flowerMat = new THREE.MeshBasicMaterial({
+      color: wildColors[Math.floor(Math.random() * wildColors.length)],
+    });
+    const flower = new THREE.Mesh(flowerGeo, flowerMat);
+    flower.position.set(fx, stemH + 0.01, fz);
+    g.add(flower);
+  }
+
+  // Ducks
+  const duckCount = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < duckCount; i++) {
+    const duck = createDuck();
+    const duckAngle = Math.random() * Math.PI * 2;
+    const duckR = baseR * 0.4 + Math.random() * baseR * 0.2;
+    duck.position.set(
+      cx + Math.cos(duckAngle) * duckR,
+      0.012,
+      cz + Math.sin(duckAngle) * duckR,
+    );
+    duck.rotation.y = duckAngle;
+    g.add(duck);
+    pondDucks.push({
+      mesh: duck,
+      cx,
+      cz,
+      radius: duckR,
+      speed: 0.15 + Math.random() * 0.2,
+      angle: duckAngle,
+    });
+  }
+
   return g;
+}
+
+function createDuck(): THREE.Group {
+  const duck = new THREE.Group();
+  // Body — ellipsoid (white/yellow)
+  const bodyColor = Math.random() > 0.5 ? 0xffffff : 0xffee88;
+  const bodyGeo = new THREE.SphereGeometry(0.018, 6, 5);
+  const bodyMat = new THREE.MeshLambertMaterial({ color: bodyColor });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.scale.set(1, 0.7, 1.3);
+  duck.add(body);
+  // Head
+  const headGeo = new THREE.SphereGeometry(0.01, 5, 4);
+  const headMat = new THREE.MeshLambertMaterial({ color: bodyColor });
+  const head = new THREE.Mesh(headGeo, headMat);
+  head.position.set(0, 0.012, 0.018);
+  duck.add(head);
+  // Beak — small orange cone
+  const beakGeo = new THREE.ConeGeometry(0.004, 0.012, 4);
+  const beakMat = new THREE.MeshLambertMaterial({ color: 0xff8800 });
+  const beak = new THREE.Mesh(beakGeo, beakMat);
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, 0.012, 0.032);
+  duck.add(beak);
+  return duck;
 }
 
 /** Update all night-sensitive materials. dayFactor: 0=night, 1=day */
@@ -731,5 +887,13 @@ export function updateTileNightEffects(dayFactor: number, elapsed: number): void
     const mat = pond.material as THREE.MeshPhongMaterial;
     const shimmer = Math.sin(elapsed * 2) * 0.05;
     mat.opacity = 0.75 + shimmer;
+  }
+
+  // Ducks: circle around pond center
+  for (const duck of pondDucks) {
+    duck.angle += duck.speed * 0.016; // ~per frame at 60fps
+    duck.mesh.position.x = duck.cx + Math.cos(duck.angle) * duck.radius;
+    duck.mesh.position.z = duck.cz + Math.sin(duck.angle) * duck.radius;
+    duck.mesh.rotation.y = duck.angle + Math.PI / 2;
   }
 }
