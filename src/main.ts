@@ -109,18 +109,14 @@ function animate(): void {
   const dt = Math.min(clock.getDelta(), 0.1);
   const elapsed = clock.elapsedTime;
 
+  // Day/night always updates (even when paused, for mode toggles)
+  environment.update(dt, elapsed, ambientLight, dirLight, fillLight);
+  const dayFactor = environment.dayFactor;
+  updateTileNightEffects(dayFactor, elapsed);
+  car.updateNightLights(dayFactor);
+
   if (!paused) {
     car.update(dt, cubeState);
-
-    // Day/night cycle
-    environment.update(dt, elapsed, ambientLight, dirLight, fillLight);
-    const dayFactor = environment.dayFactor;
-
-    // Update tile night effects (windows, street lights, ponds)
-    updateTileNightEffects(dayFactor, elapsed);
-
-    // Update car lights
-    car.updateNightLights(dayFactor);
 
     // Regenerate world after 1 lap
     if (car.laps >= 1) {
