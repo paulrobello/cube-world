@@ -86,8 +86,9 @@ export class AirFreshener {
   /** Attach to camera for hood cam */
   attachToCamera(camera: THREE.Camera): void {
     camera.add(this.group);
-    // Position: top-center of view, slightly forward
-    this.group.position.set(0.04, 0.06, -0.25);
+    // Position: hanging from top of view, close to camera
+    this.group.position.set(0.02, 0.04, -0.15);
+    this.group.scale.setScalar(0.6);
     this.group.visible = true;
   }
 
