@@ -207,33 +207,43 @@ export class Car {
     return oppositeDir(this.heading);
   }
 
-  /** Convert face/row/col to world position on cube surface */
-  updateWorldPosition(): void {
+  /** Get the world position the car should be at */
+  getWorldPosition(): THREE.Vector3 {
     const localX = (this.col - 1) * TILE_SIZE;
     const localZ = (this.row - 1) * TILE_SIZE;
 
-    // Car sits slightly above the tile surface (Y=0 is tile plane, +Y is outward)
-    const pos = new THREE.Vector3(localX, 0.15, localZ);
+    // Start at tile position on the flat face (Y=0 is surface)
+    const pos = new THREE.Vector3(localX, 0, localZ);
 
-    // Apply same transform as renderer: rotate face group, then translate
+    // Apply face rotation then offset (same as renderer)
     const faceQuat = getFaceQuaternion(this.face);
-    const faceOffset = getFaceOffset(this.face);
-
     pos.applyQuaternion(faceQuat);
-    pos.add(faceOffset);
+    pos.add(getFaceOffset(this.face));
 
-    this.mesh.position.lerp(pos, 0.15);
+    // Push car outward along face normal so it sits ON the surface
+    const normal = getFaceOffset(this.face).normalize();
+    pos.add(normal.multiplyScalar(0.12));
 
-    // Orient car: face rotation first, then heading in local space
-    // faceQuat rotates from flat (Y-up) to the face normal
-    // headingQuat rotates around local Y (the outward normal) for driving direction
+    return pos;
+  }
+
+  /** Get the world quaternion the car should have */
+  getWorldQuaternion(): THREE.Quaternion {
+    const faceQuat = getFaceQuaternion(this.face);
     const headingAngle = dirToAngle(this.heading);
     const headingQuat = new THREE.Quaternion().setFromEuler(
       new THREE.Euler(0, headingAngle, 0)
     );
-    // Apply: first heading (local), then face transform (world)
-    const targetQuat = faceQuat.clone().multiply(headingQuat);
-    this.mesh.quaternion.slerp(targetQuat, 0.15);
+    return faceQuat.clone().multiply(headingQuat);
+  }
+
+  /** Convert face/row/col to world position on cube surface */
+  updateWorldPosition(): void {
+    const targetPos = this.getWorldPosition();
+    const targetQuat = this.getWorldQuaternion();
+
+    this.mesh.position.lerp(targetPos, 0.2);
+    this.mesh.quaternion.slerp(targetQuat, 0.2);
   }
 
   /** Reset car to starting position */

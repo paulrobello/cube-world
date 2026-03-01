@@ -90,8 +90,14 @@ function animate(): void {
   requestAnimationFrame(animate);
   const dt = clock.getDelta();
 
-  // Slow ambient cube rotation for visual appeal
-  cubeRenderer.group.rotation.y += dt * 0.05;
+  // Camera tracks the car: orbit around cube to keep car in view
+  const carWorldPos = car.getWorldPosition();
+  // Camera looks at cube center but orbits to face the car
+  const carDir = carWorldPos.clone().normalize();
+  const cameraTarget = carDir.clone().multiplyScalar(7);
+  cameraTarget.y = Math.max(cameraTarget.y, 2); // Keep camera somewhat elevated
+  camera.position.lerp(cameraTarget, 0.02);
+  controls.target.set(0, 0, 0);
 
   // Timed slice rotation
   rotateTimer += dt;
