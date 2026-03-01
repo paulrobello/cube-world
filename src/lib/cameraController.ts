@@ -6,7 +6,7 @@ export class CameraController {
   mode: CameraMode = "follow";
   private cinematicAngle = 0;
   private lastCarPos = new THREE.Vector3();
-  private smoothMoveDir = new THREE.Vector3(0, 0, 1);
+  private smoothForward = new THREE.Vector3(1, 0, 0);
 
   private camera: THREE.PerspectiveCamera;
 
@@ -17,15 +17,21 @@ export class CameraController {
   update(
     dt: number,
     carPos: THREE.Vector3,
-    carQuat: THREE.Quaternion,
+    _carQuat: THREE.Quaternion,
     cameraDistance: number
   ): void {
-    // Track movement direction for hood cam
+    // Compute tangential movement direction (projected onto face plane)
     const delta = carPos.clone().sub(this.lastCarPos);
-    if (delta.lengthSq() > 0.00001) {
-      this.smoothMoveDir.lerp(delta.normalize(), 0.1).normalize();
+    if (delta.lengthSq() > 0.000001) {
+      const normal = carPos.clone().normalize();
+      // Remove radial component to get pure tangential movement
+      const tangent = delta.clone().sub(normal.clone().multiplyScalar(delta.dot(normal)));
+      if (tangent.lengthSq() > 0.000001) {
+        this.smoothForward.lerp(tangent.normalize(), 0.08).normalize();
+      }
     }
     this.lastCarPos.copy(carPos);
+
     switch (this.mode) {
       case "follow":
         this.updateFollow(carPos, cameraDistance);
@@ -37,7 +43,7 @@ export class CameraController {
         this.updateCinematic(dt, cameraDistance);
         break;
       case "hood":
-        this.updateHood(carPos, carQuat);
+        this.updateHood(carPos, cameraDistance);
         break;
     }
   }
@@ -57,11 +63,15 @@ export class CameraController {
   }
 
   private updateTopDown(carPos: THREE.Vector3, dist: number): void {
-    // Position camera above the car along its face normal (outward from cube center)
+    // Directly above the car, looking down at the car (not the origin)
     const normal = carPos.clone().normalize();
-    const target = normal.multiplyScalar(dist);
-    this.camera.position.lerp(target, 0.03);
-    this.camera.lookAt(0, 0, 0);
+    const target = carPos.clone().add(normal.clone().multiplyScalar(dist * 0.6));
+    this.camera.position.lerp(target, 0.04);
+    // Look at the car, not the cube center
+    const lookAt = carPos.clone();
+    this.camera.lookAt(lookAt);
+    // Fix the camera "up" so it doesn't spin — use the tangential forward as reference
+    this.camera.up.copy(this.smoothForward);
   }
 
   private updateCinematic(dt: number, dist: number): void {
@@ -75,23 +85,23 @@ export class CameraController {
     this.camera.lookAt(0, 0, 0);
   }
 
-  private updateHood(carPos: THREE.Vector3, _carQuat: THREE.Quaternion): void {
-    // Use face normal as "up" and actual movement direction as "forward"
-    const up = carPos.clone().normalize();
-    const forward = this.smoothMoveDir.clone();
-    // Remove any component along the normal so forward is tangent to the face
-    forward.sub(up.clone().multiplyScalar(forward.dot(up))).normalize();
+  private updateHood(carPos: THREE.Vector3, _dist: number): void {
+    const normal = carPos.clone().normalize();
+    const forward = this.smoothForward.clone();
 
-    // Position: above the car, slightly behind
+    // Position: slightly behind and above the car
     const camPos = carPos.clone()
-      .add(up.clone().multiplyScalar(0.3))
-      .add(forward.clone().multiplyScalar(-0.1));
-    this.camera.position.lerp(camPos, 0.12);
+      .add(normal.clone().multiplyScalar(0.25))
+      .add(forward.clone().multiplyScalar(-0.05));
+    this.camera.position.lerp(camPos, 0.15);
 
-    // Look ahead along the road
+    // Look well ahead along the road
     const lookTarget = carPos.clone()
-      .add(up.clone().multiplyScalar(0.15))
-      .add(forward.clone().multiplyScalar(1.5));
+      .add(normal.clone().multiplyScalar(0.1))
+      .add(forward.clone().multiplyScalar(2.0));
     this.camera.lookAt(lookTarget);
+
+    // Up direction is the face normal
+    this.camera.up.copy(normal);
   }
 }
