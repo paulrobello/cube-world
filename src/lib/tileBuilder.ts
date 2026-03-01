@@ -130,7 +130,7 @@ function createRoadStraight(): THREE.Group {
   g.add(divider);
   // Curbs
   for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
+    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE * 0.84);
     const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
@@ -172,10 +172,10 @@ function createRoadTurn(): THREE.Group {
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
 
   // Outer curbs — the two closed edges (+Z south, -X west)
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.84, 0.06, 0.08), curbMat);
   southCurb.position.set(0, 0.03, 0.42);
   g.add(southCurb);
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE * 0.84), curbMat);
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
 
