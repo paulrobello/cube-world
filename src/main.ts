@@ -379,15 +379,8 @@ const savedCamMode = localStorage.getItem("cw-cam-mode") || "follow";
 let camModeIdx = Math.max(0, cameraModes.findIndex((m) => m.mode === savedCamMode));
 
 function applyCameraMode() {
-  const mode = cameraModes[camModeIdx].mode;
-  if (cameraCtrl.isHoodAttached && mode !== "hood") {
-    cameraCtrl.detachHoodCam();
-  }
-  cameraCtrl.mode = mode;
-  if (mode === "hood" && !cameraCtrl.isHoodAttached) {
-    cameraCtrl.attachHoodCam(car.mesh);
-  }
-  car.mesh.visible = mode !== "hood";
+  cameraCtrl.mode = cameraModes[camModeIdx].mode;
+  car.mesh.visible = cameraCtrl.mode !== "hood";
 }
 applyCameraMode();
 
