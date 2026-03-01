@@ -202,8 +202,8 @@ function createRoadStraight(): THREE.Group {
     const cl = 0.08; // wedge length along Z
     for (const zSign of [-1, 1]) {
       // 6 vertices forming a wedge: full height at curb end, zero at tip
-      const z1 = zSign * 0.5;            // tile edge — tapers to road level
-      const z0 = zSign * (0.5 - cl);    // connects to curb — full height
+      const z0 = zSign * 0.5;              // curb end — full height
+      const z1 = zSign * (0.5 + cl);     // extends past tile edge — tapers to road level
       const verts = new Float32Array([
         // Triangle 1: top slope
         x - cw/2, ch, z0,   x + cw/2, ch, z0,   x + cw/2, 0, z1,
