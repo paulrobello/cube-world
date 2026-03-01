@@ -78,14 +78,35 @@ for (const node of cubeState.roadPath) {
   scene.add(marker);
 }
 
-// Camera tracking
+// Camera tracking — slerp on a sphere around the cube to follow the car smoothly
+const cameraQuat = new THREE.Quaternion();
+const cameraDistance = 7;
+
 function updateCamera() {
   const carPos = car.getWorldPosition();
   if (carPos.lengthSq() > 0.01) {
+    // Target camera direction: same as car but pulled back and slightly above
     const carDir = carPos.clone().normalize();
-    const cameraTarget = carDir.clone().multiplyScalar(7);
-    cameraTarget.y = Math.max(cameraTarget.y, 2.5);
-    camera.position.lerp(cameraTarget, 0.015);
+    
+    // Add a slight upward bias so we're always looking slightly down
+    const targetDir = carDir.clone().add(new THREE.Vector3(0, 0.4, 0)).normalize();
+    const targetPos = targetDir.multiplyScalar(cameraDistance);
+
+    // Slerp the camera position on the sphere (never cuts through cube)
+    const currentDir = camera.position.clone().normalize();
+    const targetDirNorm = targetPos.clone().normalize();
+    
+    const currentQuat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 0, 1), currentDir
+    );
+    const targetQuat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 0, 1), targetDirNorm
+    );
+    
+    currentQuat.slerp(targetQuat, 0.02);
+    
+    const newDir = new THREE.Vector3(0, 0, 1).applyQuaternion(currentQuat);
+    camera.position.copy(newDir.multiplyScalar(cameraDistance));
     controls.target.set(0, 0, 0);
   }
 }
