@@ -131,7 +131,7 @@ export class Car {
     const outward = targetPos.clone().normalize();
     targetPos.add(outward.multiplyScalar(0.12));
 
-    this.mesh.position.lerp(targetPos, 0.2);
+    this.mesh.position.lerp(targetPos, 0.35);
 
     // Orientation: use the current face normal as "up", move direction as "forward"
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;

@@ -65,6 +65,10 @@ function updateCamera() {
   }
 }
 
+// Periodic slice rotation
+const ROTATE_INTERVAL = 8; // seconds between rotations
+let timeSinceRotation = 0;
+
 // Animation loop
 const clock = new THREE.Clock();
 
@@ -80,6 +84,18 @@ function animate(): void {
     cubeState.scramble();
     cubeRenderer.rebuild(cubeState);
     car.reset();
+  }
+
+  // Periodic slice rotation
+  timeSinceRotation += dt;
+  if (timeSinceRotation >= ROTATE_INTERVAL) {
+    timeSinceRotation = 0;
+    const axes = ["x", "y", "z"] as const;
+    const axis = axes[Math.floor(Math.random() * 3)];
+    const index = Math.floor(Math.random() * 3);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    cubeState.rotateSlice(axis, index, dir as 1 | -1);
+    cubeRenderer.rebuild(cubeState);
   }
 
   updateCamera();
