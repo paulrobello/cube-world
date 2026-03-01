@@ -68,11 +68,11 @@ export class CameraController {
   }
 
   attachHoodCam(carMesh: THREE.Object3D): void {
-    // Parent camera to car — local offset: above and behind, looking forward
     carMesh.add(this.camera);
-    this.camera.position.set(0, 0.4, -0.3); // Y=up from car, Z=behind (car faces +Z)
-    this.camera.rotation.set(0, 0, 0);
-    this.camera.lookAt(new THREE.Vector3(0, 0.2, 2)); // look ahead
+    // Car's local +Z is forward. Camera default looks down -Z.
+    // So rotate 180° around Y to face +Z, then position above & behind.
+    this.camera.position.set(0, 0.4, -0.3);
+    this.camera.rotation.set(0, Math.PI, 0);
     this._hoodParent = carMesh;
   }
 
