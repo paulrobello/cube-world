@@ -196,23 +196,36 @@ function createRoadStraight(): THREE.Group {
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
     g.add(curb);
-    // Wedge caps at both ends — taper curb down to road
+    // Wedge caps at both ends — taper curb down to road level
+    const cw = 0.08; // curb width
+    const ch = 0.06; // curb height
+    const cl = 0.08; // wedge length along Z
     for (const zSign of [-1, 1]) {
-      const wedgeShape = new THREE.Shape();
-      // Profile in YZ: starts at curb height, slopes down
-      wedgeShape.moveTo(0, 0);       // road level
-      wedgeShape.lineTo(0, 0.06);    // curb height
-      wedgeShape.lineTo(0.08 * zSign, 0); // tapers to road level
-      wedgeShape.lineTo(0, 0);
-      const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {
-        depth: 0.08,
-        bevelEnabled: false,
-      });
+      // 6 vertices forming a wedge: full height at curb end, zero at tip
+      const z0 = zSign * 0.5;        // where curb ends (full height)
+      const z1 = zSign * (0.5 + cl); // tip (road level)
+      const verts = new Float32Array([
+        // Triangle 1: top slope
+        x - cw/2, ch, z0,   x + cw/2, ch, z0,   x + cw/2, 0, z1,
+        // Triangle 2: top slope
+        x - cw/2, ch, z0,   x + cw/2, 0, z1,    x - cw/2, 0, z1,
+        // Triangle 3: bottom
+        x - cw/2, 0, z0,    x + cw/2, 0, z1,     x + cw/2, 0, z0,
+        // Triangle 4: bottom
+        x - cw/2, 0, z0,    x - cw/2, 0, z1,     x + cw/2, 0, z1,
+        // Triangle 5: left side
+        x - cw/2, 0, z0,    x - cw/2, ch, z0,    x - cw/2, 0, z1,
+        // Triangle 6: right side
+        x + cw/2, 0, z0,    x + cw/2, 0, z1,     x + cw/2, ch, z0,
+        // Triangle 7: back face (full height end)
+        x - cw/2, 0, z0,    x + cw/2, 0, z0,     x + cw/2, ch, z0,
+        // Triangle 8: back face
+        x - cw/2, 0, z0,    x + cw/2, ch, z0,    x - cw/2, ch, z0,
+      ]);
+      const wedgeGeo = new THREE.BufferGeometry();
+      wedgeGeo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+      wedgeGeo.computeVertexNormals();
       const wedge = new THREE.Mesh(wedgeGeo, curbMat);
-      // Extrude goes along local Z, we need it along X (width of curb)
-      // Rotate so extrude depth = curb width (X), profile face = YZ plane
-      wedge.rotation.y = Math.PI / 2;
-      wedge.position.set(x + 0.04, 0, 0.5 * zSign);
       g.add(wedge);
     }
   }
