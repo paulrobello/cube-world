@@ -188,10 +188,12 @@ export class Environment {
 
     // === Sun position ===
     const sunDist = 20;
+    // sunAngle=0 at noon → sun should be overhead (high Y)
+    // sunAngle=PI at midnight → sun below horizon
     this.sun.position.set(
-      Math.cos(sunAngle) * sunDist * 0.5,
-      Math.sin(sunAngle) * sunDist,
-      Math.cos(sunAngle * 0.3) * sunDist * 0.3
+      Math.sin(sunAngle) * sunDist * 0.5,
+      Math.cos(sunAngle) * sunDist,
+      Math.sin(sunAngle * 0.3) * sunDist * 0.3
     );
     this.sun.visible = this.sun.position.y > -2;
 
