@@ -235,13 +235,15 @@ function createRoadTurn(): THREE.Group {
 
   // Outer curbs — the two closed edges (+Z south, -X west)
   // Outer curbs trimmed to meet at corner without overlapping
-  // South curb (+Z closed edge)
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
-  southCurb.position.set(0, 0.03, 0.42);
+  // South curb (+Z closed edge): from -0.5 to +0.42 (stops before +X road opening)
+  const southLen = 0.5 + 0.42; // 0.92
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(southLen, 0.06, 0.08), curbMat);
+  southCurb.position.set(-0.5 + southLen / 2, 0.03, 0.42);
   g.add(southCurb);
-  // West curb (-X closed edge)
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
-  westCurb.position.set(-0.42, 0.03, 0);
+  // West curb (-X closed edge): from +0.5 to -0.42 (stops before -Z road opening)
+  const westLen = 0.5 + 0.42; // 0.92
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, westLen), curbMat);
+  westCurb.position.set(-0.42, 0.03, 0.5 - westLen / 2);
   g.add(westCurb);
 
   // Inner curb arc — same center (0.5, 0, -0.5), tight radius
