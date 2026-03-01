@@ -105,16 +105,17 @@ function createRoadTurn(): THREE.Group {
   const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
   const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   g.add(new THREE.Mesh(tubeGeo, tubeMat));
-  // Curbs as small boxes along the edges (matches straight road style)
+  // Curbs on the OUTER edges (south and west for a north→east turn at rotation 0)
+  // These rotate with the tile via group.rotation.y
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
-  // North edge curb (z=-0.5 side)
-  const northCurb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.08), curbMat);
-  northCurb.position.set(-0.25, 0.03, -0.42);
-  g.add(northCurb);
-  // East edge curb (x=+0.5 side)
-  const eastCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.5), curbMat);
-  eastCurb.position.set(0.42, 0.03, 0.25);
-  g.add(eastCurb);
+  // South edge curb (outer, full width)
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
+  southCurb.position.set(0, 0.03, 0.42);
+  g.add(southCurb);
+  // West edge curb (outer, full height)
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
+  westCurb.position.set(-0.42, 0.03, 0);
+  g.add(westCurb);
   return g;
 }
 
