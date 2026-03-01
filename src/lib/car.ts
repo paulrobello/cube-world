@@ -98,40 +98,60 @@ export class Car {
     const nextIdx = this.pathIndex + this.direction;
     const safeNext = Math.max(0, Math.min(path.length - 1, nextIdx));
 
-    const currPos = this.nodeToWorldPos(path[currIdx]);
-    const nextPos = this.nodeToWorldPos(path[safeNext]);
+    const currNode = path[currIdx];
+    const nextNode = path[safeNext];
+    const currPos = this.nodeToWorldPos(currNode);
+    const nextPos = this.nodeToWorldPos(nextNode);
 
-    // Spherical-style interpolation: lerp then project back onto cube surface
-    // This keeps the car on the surface instead of cutting through corners
-    const targetPos = currPos.clone().lerp(nextPos, this.progress);
-    const surfaceDist = HALF + 0.12; // cube half-size + car hover height
-    // Project onto cube surface: normalize to the max component (cube, not sphere)
-    const ax = Math.abs(targetPos.x);
-    const ay = Math.abs(targetPos.y);
-    const az = Math.abs(targetPos.z);
-    const maxComp = Math.max(ax, ay, az);
-    if (maxComp > 0.01) {
-      targetPos.multiplyScalar(surfaceDist / maxComp);
+    // If same face: simple lerp (stays on face naturally)
+    // If different face: lerp but snap to cube surface
+    let targetPos: THREE.Vector3;
+
+    if (currNode.face === nextNode.face) {
+      targetPos = currPos.clone().lerp(nextPos, this.progress);
+    } else {
+      // Cross-face: slerp to arc around the edge
+      const r = HALF;
+      const a = currPos.clone().normalize();
+      const b = nextPos.clone().normalize();
+      // Slerp on unit sphere then scale to cube distance
+      const omega = Math.acos(Math.min(1, a.dot(b)));
+      if (omega > 0.001) {
+        const sinO = Math.sin(omega);
+        targetPos = a
+          .multiplyScalar(Math.sin((1 - this.progress) * omega) / sinO)
+          .add(b.multiplyScalar(Math.sin(this.progress * omega) / sinO))
+          .multiplyScalar(r);
+      } else {
+        targetPos = currPos.clone().lerp(nextPos, this.progress);
+      }
     }
 
-    this.mesh.position.lerp(targetPos, 0.15);
+    // Slight hover above surface
+    const outward = targetPos.clone().normalize();
+    targetPos.add(outward.multiplyScalar(0.12));
 
-    // Smooth orientation: face the direction of travel
-    const moveDir = nextPos.clone().sub(this.nodeToWorldPos(path[currIdx]));
+    this.mesh.position.lerp(targetPos, 0.2);
+
+    // Orientation: use the current face normal as "up", move direction as "forward"
+    const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
+    const up = getFaceOffset(currentFace).normalize();
+    const moveDir = nextPos.clone().sub(currPos);
+
     if (moveDir.lengthSq() > 0.001) {
-      // Build orientation: "up" is outward from cube, "forward" is moveDir
-      const up = this.mesh.position.clone().normalize();
       const forward = moveDir.normalize();
-
       // Make forward perpendicular to up
       forward.sub(up.clone().multiplyScalar(forward.dot(up))).normalize();
 
-      const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+      if (forward.lengthSq() > 0.001) {
+        const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+        // Re-derive forward to ensure orthogonal
+        const correctedForward = new THREE.Vector3().crossVectors(up, right).normalize();
 
-      const rotMatrix = new THREE.Matrix4().makeBasis(right, up, forward);
-      const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMatrix);
-
-      this.mesh.quaternion.slerp(targetQuat, 0.1);
+        const rotMatrix = new THREE.Matrix4().makeBasis(right, up, correctedForward);
+        const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMatrix);
+        this.mesh.quaternion.slerp(targetQuat, 0.15);
+      }
     }
   }
 
