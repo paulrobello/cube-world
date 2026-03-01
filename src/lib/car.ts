@@ -212,7 +212,7 @@ export class Car {
     // Hover offset along face normal
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
     const { normal: faceNormal } = getFaceTransform(currentFace);
-    targetPos.add(faceNormal.clone().multiplyScalar(0.15));
+    targetPos.add(faceNormal.clone().multiplyScalar(0.04));
 
     this.mesh.position.copy(targetPos);
 

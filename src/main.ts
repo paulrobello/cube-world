@@ -373,12 +373,15 @@ const cameraModes: { mode: CameraMode; label: string }[] = [
   { mode: "cinematic", label: "🎬 Cinematic" },
   { mode: "hood", label: "🚗 Hood Cam" },
 ];
-let camModeIdx = 0;
+const savedCamMode = localStorage.getItem("cw-cam-mode") || "follow";
+let camModeIdx = Math.max(0, cameraModes.findIndex((m) => m.mode === savedCamMode));
+cameraCtrl.mode = cameraModes[camModeIdx].mode;
 
-const camBtn = makeBtn(cameraModes[0].label, () => {
+const camBtn = makeBtn(cameraModes[camModeIdx].label, () => {
   camModeIdx = (camModeIdx + 1) % cameraModes.length;
   cameraCtrl.mode = cameraModes[camModeIdx].mode;
   camBtn.textContent = cameraModes[camModeIdx].label;
+  localStorage.setItem("cw-cam-mode", cameraModes[camModeIdx].mode);
 });
 panelBody.appendChild(camBtn);
 
@@ -410,9 +413,11 @@ panelBody.appendChild(
 );
 
 // --- Audio ---
-const muteBtn = makeBtn("🔊 Sound", () => {
+const savedMute = localStorage.getItem("cw-mute") === "true";
+const muteBtn = makeBtn(savedMute ? "🔇 Sound" : "🔊 Sound", () => {
   audio.init(); // init on first interaction
   const muted = audio.toggleMute();
+  localStorage.setItem("cw-mute", String(muted));
   muteBtn.textContent = muted ? "🔇 Sound" : "🔊 Sound";
 });
 panelBody.appendChild(muteBtn);
@@ -425,6 +430,7 @@ function initAudioOnce() {
   if (audioInited) return;
   audioInited = true;
   audio.init();
+  if (savedMute) audio.toggleMute();
 }
 canvas.addEventListener("click", initAudioOnce, { once: true });
 canvas.addEventListener("touchstart", initAudioOnce, { once: true });
