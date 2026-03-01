@@ -23,7 +23,7 @@ export function generateRoadPath(): PathNode[] {
   let col = 0;
   let dir: Dir = "east";
 
-  const maxSteps = 40;
+  const maxSteps = 22;
 
   for (let i = 0; i < maxSteps; i++) {
     const key = `${face}-${row}-${col}`;
