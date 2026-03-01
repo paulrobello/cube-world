@@ -179,14 +179,14 @@ function createRoadTurn(): THREE.Group {
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
 
-  // Inner curb arc — same center (0.5, 0, -0.5), radius 0.42 to match straight curb offset
-  const innerR = 0.42;
-  const innerSegs = 12;
+  // Inner curb arc — same center (0.5, 0, -0.5), tight radius
+  const innerR = 0.08;
+  const innerSegs = 8;
   for (let i = 0; i < innerSegs; i++) {
     const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
     const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
-    const arcLen = innerR * Math.abs(a1 - a0) + 0.005;
+    const arcLen = innerR * Math.abs(a1 - a0) + 0.06;
     const curb = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.06, arcLen),
       curbMat
