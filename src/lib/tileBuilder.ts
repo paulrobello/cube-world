@@ -197,10 +197,10 @@ function createRoadStraight(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555, true));
   // Center line
-  const dividerGeo = new THREE.BoxGeometry(0.05, 0.015, 0.7);
+  const dividerGeo = new THREE.BoxGeometry(0.05, 0.004, 0.7);
   const dividerMat = yellowLineMat;
   const divider = new THREE.Mesh(dividerGeo, dividerMat);
-  divider.position.set(0, 0.008, 0);
+  divider.position.set(0, 0.003, 0);
   g.add(divider);
   // Curbs
   for (const x of [-0.42, 0.42]) {
@@ -232,12 +232,12 @@ function createRoadTurn(): THREE.Group {
     const amid = (a0 + a1) / 2;
     const arcLen = arcR * Math.abs(a1 - a0) * 0.5;
     const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.03, 0.015, arcLen),
+      new THREE.BoxGeometry(0.03, 0.004, arcLen),
       dividerMat
     );
     seg.position.set(
       arcCX + arcR * Math.cos(amid),
-      0.008,
+      0.003,
       arcCZ + arcR * Math.sin(amid));
     seg.rotation.y = -(amid - Math.PI / 2);
     g.add(seg);
@@ -311,7 +311,7 @@ function createRoadCross(): THREE.Group {
     const line = new THREE.Mesh(lineGeo, dividerMat);
     line.rotation.x = -Math.PI / 2;
     line.rotation.z = rot;
-    line.position.y = 0.008;
+    line.position.y = 0.003;
     g.add(line);
   }
   // Corner curb stubs — small L-shaped curbs at each corner
@@ -334,14 +334,14 @@ function createRoadTee(): THREE.Group {
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
   const line = new THREE.Mesh(lineGeo, dividerMat);
   line.rotation.x = -Math.PI / 2;
-  line.position.y = 0.008;
+  line.position.y = 0.003;
   g.add(line);
 
   // Branch line to +X (east)
   const branchGeo = new THREE.PlaneGeometry(0.4, 0.04);
   const branch = new THREE.Mesh(branchGeo, dividerMat.clone());
   branch.rotation.x = -Math.PI / 2;
-  branch.position.set(0.2, 0.008, 0);
+  branch.position.set(0.2, 0.003, 0);
   g.add(branch);
 
   // Curb on the closed side (-X / west) — full length
