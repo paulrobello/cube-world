@@ -103,7 +103,27 @@ export class Car {
     const nextPos = this.nodeToWorldPos(nextNode);
 
     // Interpolate position
-    const targetPos = currPos.clone().lerp(nextPos, this.progress);
+    let targetPos: THREE.Vector3;
+    if (currNode.face === nextNode.face) {
+      // Same face: simple lerp (stays on face surface)
+      targetPos = currPos.clone().lerp(nextPos, this.progress);
+    } else {
+      // Cross-face: arc around the cube edge using spherical interpolation
+      // Normalize to unit sphere, slerp, then scale back to cube distance
+      const r = currPos.length();
+      const a = currPos.clone().normalize();
+      const b = nextPos.clone().normalize();
+      const omega = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+      if (omega > 0.001) {
+        const sinO = Math.sin(omega);
+        targetPos = a
+          .multiplyScalar(Math.sin((1 - this.progress) * omega) / sinO)
+          .add(b.clone().multiplyScalar(Math.sin(this.progress * omega) / sinO))
+          .multiplyScalar(r);
+      } else {
+        targetPos = currPos.clone().lerp(nextPos, this.progress);
+      }
+    }
 
     // Hover offset along face normal
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
