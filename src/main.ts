@@ -70,22 +70,12 @@ function updateCamera() {
   if (carPos.lengthSq() > 0.01) {
     const carDir = carPos.clone().normalize();
     const targetDir = carDir.clone().add(new THREE.Vector3(0, 0.4, 0)).normalize();
-    const targetPos = targetDir.multiplyScalar(cameraDistance);
+    const targetCamPos = targetDir.multiplyScalar(cameraDistance);
 
-    const currentDir = camera.position.clone().normalize();
-    const targetDirNorm = targetPos.clone().normalize();
-
-    const currentQuat = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 0, 1), currentDir
-    );
-    const targetQuat = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 0, 1), targetDirNorm
-    );
-
-    currentQuat.slerp(targetQuat, 0.02);
-
-    const newDir = new THREE.Vector3(0, 0, 1).applyQuaternion(currentQuat);
-    camera.position.copy(newDir.multiplyScalar(cameraDistance));
+    // Simple vector lerp on the sphere — no quaternion gymnastics
+    camera.position.lerp(targetCamPos, 0.015);
+    // Keep on sphere surface
+    camera.position.normalize().multiplyScalar(cameraDistance);
     controls.target.set(0, 0, 0);
   }
 }
