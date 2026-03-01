@@ -200,13 +200,17 @@ export class Car {
       if (this.pathIndex >= path.length - 1) {
         this.pathIndex = path.length - 2;
         this.direction = -1;
+        this.progress = 0;
         this.laps += 0.5;
         this.pauseTimer = 2.0;
+        break;
       } else if (this.pathIndex <= 0) {
         this.pathIndex = 1;
         this.direction = 1;
+        this.progress = 0;
         this.laps += 0.5;
         this.pauseTimer = 2.0;
+        break;
       }
     }
 
