@@ -195,8 +195,9 @@ export class Car {
       targetPos = currPos.clone().lerp(nextPos, this.progress);
     } else {
       const r = currPos.length();
-      // Slightly inflate radius so the slerp arc hugs the cube edge instead of cutting through
-      const rInflated = r * 1.06;
+      // Ease the radius inflation: 0 at endpoints, peak at midpoint (smooth sine curve)
+      const inflationFactor = 1 + 0.08 * Math.sin(this.progress * Math.PI);
+      const rInflated = r * inflationFactor;
       const a = currPos.clone().normalize();
       const b = nextPos.clone().normalize();
       const omega = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
