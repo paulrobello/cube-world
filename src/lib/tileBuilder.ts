@@ -392,6 +392,13 @@ function createGrass(): THREE.Group {
       g.add(stem);
     }
   }
+  // Bushes
+  const bushCount = Math.floor(Math.random() * 3);
+  for (let i = 0; i < bushCount; i++) {
+    const bush = createBush();
+    bush.position.set((Math.random() - 0.5) * 0.7, 0, (Math.random() - 0.5) * 0.7);
+    g.add(bush);
+  }
   return g;
 }
 
@@ -446,6 +453,13 @@ function createTrees(): THREE.Group {
     tree.position.set(x, 0, z);
     tree.scale.setScalar(0.6 + Math.random() * 0.4);
     g.add(tree);
+  }
+  // Bushes around trees
+  const bushCount = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < bushCount; i++) {
+    const bush = createBush();
+    bush.position.set((Math.random() - 0.5) * 0.7, 0, (Math.random() - 0.5) * 0.7);
+    g.add(bush);
   }
   return g;
 }
@@ -505,6 +519,31 @@ function createDeciduousTree(isFall = false): THREE.Group {
   canopy.scale.y = 0.8 + Math.random() * 0.4; // slight oval
   tree.add(canopy);
 
+  // Green trees can have flowers or fruit
+  if (!isFall && Math.random() > 0.5) {
+    const isFruit = Math.random() > 0.5;
+    const dotCount = isFruit ? 3 + Math.floor(Math.random() * 4) : 4 + Math.floor(Math.random() * 5);
+    const dotColors = isFruit
+      ? [0xff3333, 0xff6600, 0xffcc00] // apples, oranges, lemons
+      : [0xff88cc, 0xffffff, 0xffaadd, 0xff66aa, 0xccaaff]; // blossoms
+    const dotSize = isFruit ? 0.012 : 0.008;
+    for (let i = 0; i < dotCount; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(dotSize + Math.random() * 0.005, 4, 4),
+        new THREE.MeshBasicMaterial({ color: dotColors[Math.floor(Math.random() * dotColors.length)] })
+      );
+      const a = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.6;
+      const dr = canopyR * (0.7 + Math.random() * 0.3);
+      dot.position.set(
+        Math.sin(phi) * Math.cos(a) * dr,
+        canopy.position.y + Math.sin(phi) * Math.sin(a) * dr * 0.5,
+        Math.cos(phi) * dr
+      );
+      tree.add(dot);
+    }
+  }
+
   return tree;
 }
 
@@ -533,6 +572,38 @@ function createBushyTree(): THREE.Group {
     tree.add(sphere);
   }
   return tree;
+}
+
+function createBush(): THREE.Group {
+  const bush = new THREE.Group();
+  const count = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < count; i++) {
+    const r = 0.03 + Math.random() * 0.03;
+    const geo = new THREE.SphereGeometry(r, 5, 4);
+    const hue = 0.25 + Math.random() * 0.1;
+    const mat = new THREE.MeshLambertMaterial({
+      color: new THREE.Color().setHSL(hue, 0.6 + Math.random() * 0.2, 0.2 + Math.random() * 0.12),
+    });
+    const sphere = new THREE.Mesh(geo, mat);
+    sphere.position.set((Math.random() - 0.5) * 0.04, r * 0.7, (Math.random() - 0.5) * 0.04);
+    bush.add(sphere);
+  }
+  // Occasional tiny flowers on bush
+  if (Math.random() > 0.6) {
+    const fc = 2 + Math.floor(Math.random() * 3);
+    const colors = [0xff88aa, 0xffaacc, 0xffffff, 0xffff88];
+    for (let i = 0; i < fc; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.008, 4, 4),
+        new THREE.MeshBasicMaterial({ color: colors[Math.floor(Math.random() * colors.length)] })
+      );
+      const a = Math.random() * Math.PI * 2;
+      const r2 = 0.02 + Math.random() * 0.02;
+      dot.position.set(Math.cos(a) * r2, 0.04 + Math.random() * 0.03, Math.sin(a) * r2);
+      bush.add(dot);
+    }
+  }
+  return bush;
 }
 
 // ==================== BUILDING TILES ====================
@@ -779,6 +850,18 @@ function createPond(): THREE.Group {
     stone.scale.y = 0.3 + Math.random() * 0.4;
     stone.rotation.y = Math.random() * Math.PI;
     g.add(stone);
+  }
+
+  // Bushes near pond
+  if (Math.random() > 0.3) {
+    const bushCount = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < bushCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const r = baseR + 0.12 + Math.random() * 0.1;
+      const bush = createBush();
+      bush.position.set(cx + Math.cos(angle) * r, 0, cz + Math.sin(angle) * r);
+      g.add(bush);
+    }
   }
 
   // A few grass blades near the pond edge
