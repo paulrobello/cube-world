@@ -32,16 +32,22 @@ export class AirFreshener {
   }
 
   private buildTree(): void {
-    const mat = (color: number) => new THREE.MeshBasicMaterial({
-      color,
-      side: THREE.DoubleSide,
-      depthTest: false,
-    });
+    const mat = (color: number) => {
+      const m = new THREE.MeshBasicMaterial({
+        color,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false,
+      });
+      return m;
+    };
+    const setOrder = (mesh: THREE.Mesh) => { mesh.renderOrder = 9999; };
 
     // String hanging down from pivot (0,0,0)
     const stringGeo = new THREE.CylinderGeometry(0.001, 0.001, 0.04, 3);
     const string = new THREE.Mesh(stringGeo, mat(0x444444));
-    string.position.y = -0.02; // center of string
+    setOrder(string);
+    string.position.y = -0.02;
     this.pivot.add(string);
 
     // Tree body — triangle hanging below string
@@ -51,12 +57,14 @@ export class AirFreshener {
     shape.lineTo(0.015, -0.03);
     shape.closePath();
     const tree = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(0x2d8c3c));
-    tree.position.y = -0.04; // top of tree at bottom of string
+    setOrder(tree);
+    tree.position.y = -0.04;
     this.pivot.add(tree);
 
     // Small trunk
     const trunk = new THREE.Mesh(new THREE.PlaneGeometry(0.005, 0.008), mat(0x6b4226));
-    trunk.position.y = -0.035; // just above tree top
+    setOrder(trunk);
+    trunk.position.y = -0.035;
     tree.add(trunk);
   }
 
