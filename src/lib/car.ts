@@ -480,11 +480,21 @@ export class Car {
     const count = Math.min(candidates.length, 2 + Math.floor(Math.random() * 4));
     // Sort by pathIdx then pick evenly spaced
     candidates.sort((a, b) => a.pathIdx - b.pathIdx);
-    const step = Math.max(1, Math.floor(candidates.length / count));
-    for (let i = 0; i < count; i++) {
-      const idx = Math.min(i * step + Math.floor(Math.random() * step), candidates.length - 1);
-      this.destinations.push({ ...candidates[idx], visited: false });
+
+    // Reserve the last candidate (closest to end of road) as final destination
+    const lastCandidate = candidates[candidates.length - 1];
+    const remainingCandidates = candidates.slice(0, -1);
+
+    const pickCount = Math.min(remainingCandidates.length, count - 1);
+    const step = Math.max(1, Math.floor(remainingCandidates.length / Math.max(1, pickCount)));
+    for (let i = 0; i < pickCount; i++) {
+      const idx = Math.min(i * step + Math.floor(Math.random() * step), remainingCandidates.length - 1);
+      this.destinations.push({ ...remainingCandidates[idx], visited: false });
     }
+
+    // Always add final destination at end of road
+    this.destinations.push({ ...lastCandidate, visited: false });
+
     // Sort by pathIdx for sequential visiting
     this.destinations.sort((a, b) => a.pathIdx - b.pathIdx);
   }
@@ -500,7 +510,6 @@ export class Car {
     this.decelerating = false;
     this.currentSpeed = this.speed;
     this.braking = false;
-    this.destinations = [];
     this.allDestinationsVisited = false;
     this.currentDestinationIdx = -1;
     this.destinationPauseTimer = 0;
