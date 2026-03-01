@@ -142,6 +142,15 @@ export class Car {
     this.tailLightMatR.color.copy(tlColor);
   }
 
+  /** Hide visual meshes but keep lights active (for hood cam) */
+  setBodyVisible(visible: boolean): void {
+    this.mesh.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.visible = visible;
+      }
+    });
+  }
+
   /** Get the car's forward direction in world space */
   getForwardDirection(): THREE.Vector3 {
     return new THREE.Vector3(0, 0, 1).applyQuaternion(this.mesh.quaternion);

@@ -244,7 +244,7 @@ function animate(): void {
   // Camera
   if (!paused) {
     cameraCtrl.update(dt, carPos, car.currentTravelDir, car.currentFaceNormal, cameraDistance);
-    car.mesh.visible = cameraCtrl.mode !== "hood";
+    car.setBodyVisible(cameraCtrl.mode !== "hood");
     // OrbitControls fights hood cam — only use it for follow/topdown/cinematic
     if (cameraCtrl.mode !== "hood") {
       controls.target.set(0, 0, 0);
@@ -383,7 +383,7 @@ let camModeIdx = Math.max(0, cameraModes.findIndex((m) => m.mode === savedCamMod
 
 function applyCameraMode() {
   cameraCtrl.mode = cameraModes[camModeIdx].mode;
-  car.mesh.visible = cameraCtrl.mode !== "hood";
+  car.setBodyVisible(cameraCtrl.mode !== "hood");
 }
 applyCameraMode();
 
