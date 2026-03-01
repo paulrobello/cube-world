@@ -1,4 +1,4 @@
-import { FaceId, FaceGrid, Tile, Dir } from "./types";
+import { FaceId, FaceGrid, Tile, Dir, TileType } from "./types";
 
 interface PathNode {
   face: FaceId;
@@ -456,6 +456,8 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
   const faces: FaceId[] = ["top", "bottom", "front", "back", "left", "right"];
   const grids: Record<FaceId, FaceGrid> = {} as any;
 
+  const NON_POND_SCENERY: TileType[] = ["grass", "trees", "building"];
+
   for (const f of faces) {
     grids[f] = [];
     for (let r = 0; r < 3; r++) {
@@ -463,6 +465,27 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
       for (let c = 0; c < 3; c++) {
         const type = SCENERY_TYPES[Math.floor(Math.random() * SCENERY_TYPES.length)];
         grids[f][r][c] = { type, rotation: 0 };
+      }
+    }
+  }
+
+  // Prevent adjacent ponds (including diagonals) — replace with other scenery
+  for (const f of faces) {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (grids[f][r][c].type !== "pond") continue;
+        // Check all 8 neighbors
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr < 0 || nr >= 3 || nc < 0 || nc >= 3) continue;
+            if (grids[f][nr][nc].type === "pond") {
+              grids[f][nr][nc].type = NON_POND_SCENERY[Math.floor(Math.random() * NON_POND_SCENERY.length)];
+            }
+          }
+        }
       }
     }
   }
