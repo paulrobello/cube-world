@@ -1,24 +1,21 @@
 import * as THREE from "three";
 import { CubeState } from "./cubeState";
-import { FaceId, getTileConnections, Dir } from "./types";
+import { FaceId } from "./types";
+import { PathNode } from "./roadGenerator";
 
 const TILE_SIZE = 1;
-const HALF = 1.5; // half of 3 tiles
+const HALF = 1.5;
 
-/** Car that drives along roads on the cube surface */
+/** Car that drives smoothly along the road path on the cube surface */
 export class Car {
   mesh: THREE.Group;
-  // Current position on cube
-  face: FaceId = "top";
-  row = 1;
-  col = 1;
-  heading: Dir = "north";
-  // Animation
-  private progress = 0;
-  private speed = 0.8; // tiles per second
-  private targetPos = new THREE.Vector3();
-  private startPos = new THREE.Vector3();
   crashed = false;
+
+  // Path following
+  private pathIndex = 0;
+  private progress = 0; // 0-1 between current and next path node
+  private speed = 0.6; // path nodes per second
+  private direction = 1; // 1 = forward, -1 = backward along path
 
   constructor() {
     this.mesh = this.buildCar();
@@ -69,231 +66,99 @@ export class Car {
     return car;
   }
 
-  /** Update car position each frame */
+  /** Update car each frame — smooth interpolation along path */
   update(dt: number, cubeState: CubeState): void {
     if (this.crashed) return;
 
+    const path = cubeState.roadPath;
+    if (path.length < 2) {
+      this.crashed = true;
+      return;
+    }
+
+    // Advance along path
     this.progress += dt * this.speed;
 
-    if (this.progress >= 1) {
-      this.progress = 0;
-      // Move to next tile
-      if (!this.advance(cubeState)) {
-        this.crashed = true;
-        return;
+    while (this.progress >= 1) {
+      this.progress -= 1;
+      this.pathIndex += this.direction;
+
+      // Bounce at ends
+      if (this.pathIndex >= path.length - 1) {
+        this.pathIndex = path.length - 2;
+        this.direction = -1;
+      } else if (this.pathIndex <= 0) {
+        this.pathIndex = 1;
+        this.direction = 1;
       }
     }
 
-    // Update 3D position
-    this.updateWorldPosition();
-  }
+    // Interpolate between current and next node
+    const currIdx = this.pathIndex;
+    const nextIdx = this.pathIndex + this.direction;
+    const safeNext = Math.max(0, Math.min(path.length - 1, nextIdx));
 
-  private advance(state: CubeState): boolean {
-    const tile = state.faces[this.face][this.row][this.col];
-    const connections = getTileConnections(tile);
+    const currPos = this.nodeToWorldPos(path[currIdx]);
+    const nextPos = this.nodeToWorldPos(path[safeNext]);
 
-    // Find exit direction (opposite of where we entered)
-    const exitDirs = connections.filter((d) => d !== oppositeDir(this.heading));
+    // Smooth position
+    const targetPos = currPos.lerp(nextPos, this.progress);
+    // Push slightly outward from cube center
+    const outward = targetPos.clone().normalize();
+    targetPos.add(outward.multiplyScalar(0.12));
 
-    if (exitDirs.length === 0) {
-      // Dead end — try any connection
-      if (connections.length > 0) {
-        this.heading = connections[0];
-      } else {
-        return false; // No road — crash
-      }
-    } else {
-      // Pick a random valid exit
-      this.heading = exitDirs[Math.floor(Math.random() * exitDirs.length)];
+    this.mesh.position.lerp(targetPos, 0.15);
+
+    // Smooth orientation: face the direction of travel
+    const moveDir = nextPos.clone().sub(this.nodeToWorldPos(path[currIdx]));
+    if (moveDir.lengthSq() > 0.001) {
+      // Build orientation: "up" is outward from cube, "forward" is moveDir
+      const up = this.mesh.position.clone().normalize();
+      const forward = moveDir.normalize();
+
+      // Make forward perpendicular to up
+      forward.sub(up.clone().multiplyScalar(forward.dot(up))).normalize();
+
+      const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+
+      const rotMatrix = new THREE.Matrix4().makeBasis(right, up, forward.negate());
+      const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMatrix);
+
+      this.mesh.quaternion.slerp(targetQuat, 0.1);
     }
-
-    // Move in heading direction
-    const { face, row, col } = this.getNextTile();
-    const nextTile = state.faces[face]?.[row]?.[col];
-    if (!nextTile || !nextTile.type.startsWith("road")) {
-      return false; // Crash — went off road
-    }
-
-    this.face = face;
-    this.row = row;
-    this.col = col;
-    this.heading = this.getEntryDir(face);
-    return true;
   }
 
-  private getNextTile(): { face: FaceId; row: number; col: number } {
-    let { row, col, face } = this;
-
-    switch (this.heading) {
-      case "north":
-        row--;
-        break;
-      case "south":
-        row++;
-        break;
-      case "east":
-        col++;
-        break;
-      case "west":
-        col--;
-        break;
-    }
-
-    // Handle wrapping to adjacent face
-    if (row < 0 || row > 2 || col < 0 || col > 2) {
-      return this.wrapToAdjacentFace(face, row, col);
-    }
-
-    return { face, row, col };
-  }
-
-  private wrapToAdjacentFace(
-    face: FaceId,
-    row: number,
-    col: number
-  ): { face: FaceId; row: number; col: number } {
-    // Simplified wrapping — wraps to adjacent cube face
-    const adjacency: Record<FaceId, Record<Dir, { face: FaceId; transform: (r: number, c: number) => [number, number] }>> = {
-      front: {
-        north: { face: "top", transform: (_, c) => [2, c] },
-        south: { face: "bottom", transform: (_, c) => [0, c] },
-        east: { face: "right", transform: (r, _) => [r, 0] },
-        west: { face: "left", transform: (r, _) => [r, 2] },
-      },
-      back: {
-        north: { face: "top", transform: (_, c) => [0, 2 - c] },
-        south: { face: "bottom", transform: (_, c) => [2, 2 - c] },
-        east: { face: "left", transform: (r, _) => [r, 0] },
-        west: { face: "right", transform: (r, _) => [r, 2] },
-      },
-      top: {
-        north: { face: "back", transform: (_, c) => [0, 2 - c] },
-        south: { face: "front", transform: (_, c) => [0, c] },
-        east: { face: "right", transform: (_, c) => [0, c] },
-        west: { face: "left", transform: (_, c) => [0, 2 - c] },
-      },
-      bottom: {
-        north: { face: "front", transform: (_, c) => [2, c] },
-        south: { face: "back", transform: (_, c) => [2, 2 - c] },
-        east: { face: "right", transform: (_, c) => [2, c] },
-        west: { face: "left", transform: (_, c) => [2, 2 - c] },
-      },
-      right: {
-        north: { face: "top", transform: (_, c) => [2 - c, 2] },
-        south: { face: "bottom", transform: (_, c) => [c, 2] },
-        east: { face: "back", transform: (r, _) => [r, 0] },
-        west: { face: "front", transform: (r, _) => [r, 2] },
-      },
-      left: {
-        north: { face: "top", transform: (_, c) => [c, 0] },
-        south: { face: "bottom", transform: (_, c) => [2 - c, 0] },
-        east: { face: "front", transform: (r, _) => [r, 0] },
-        west: { face: "back", transform: (r, _) => [r, 2] },
-      },
-    };
-
-    const clampedRow = Math.max(0, Math.min(2, row));
-    const clampedCol = Math.max(0, Math.min(2, col));
-
-    const adj = adjacency[face]?.[this.heading];
-    if (!adj) return { face, row: 1, col: 1 };
-
-    const [newRow, newCol] = adj.transform(clampedRow, clampedCol);
-    return { face: adj.face, row: newRow, col: newCol };
-  }
-
-  private getEntryDir(_newFace: FaceId): Dir {
-    // Entry direction is opposite of heading (we entered from the opposite side)
-    return oppositeDir(this.heading);
-  }
-
-  /** Get the world position the car should be at */
-  getWorldPosition(): THREE.Vector3 {
-    const localX = (this.col - 1) * TILE_SIZE;
-    const localZ = (this.row - 1) * TILE_SIZE;
-
-    // Start at tile position on the flat face (Y=0 is surface)
+  /** Convert a path node to world position on cube surface */
+  private nodeToWorldPos(node: PathNode): THREE.Vector3 {
+    const localX = (node.col - 1) * TILE_SIZE;
+    const localZ = (node.row - 1) * TILE_SIZE;
     const pos = new THREE.Vector3(localX, 0, localZ);
 
-    // Apply face rotation then offset (same as renderer)
-    const faceQuat = getFaceQuaternion(this.face);
+    const faceQuat = getFaceQuaternion(node.face);
     pos.applyQuaternion(faceQuat);
-    pos.add(getFaceOffset(this.face));
-
-    // Push car outward along face normal so it sits ON the surface
-    const normal = getFaceOffset(this.face).normalize();
-    pos.add(normal.multiplyScalar(0.12));
+    pos.add(getFaceOffset(node.face));
 
     return pos;
   }
 
-  /** Get the world quaternion the car should have */
-  getWorldQuaternion(): THREE.Quaternion {
-    const faceQuat = getFaceQuaternion(this.face);
-    const headingAngle = dirToAngle(this.heading);
-    const headingQuat = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(0, headingAngle, 0)
-    );
-    return faceQuat.clone().multiply(headingQuat);
+  /** Get approximate world position for camera tracking */
+  getWorldPosition(): THREE.Vector3 {
+    return this.mesh.position.clone();
   }
 
-  /** Convert face/row/col to world position on cube surface */
-  updateWorldPosition(): void {
-    const targetPos = this.getWorldPosition();
-    const targetQuat = this.getWorldQuaternion();
-
-    this.mesh.position.lerp(targetPos, 0.2);
-    this.mesh.quaternion.slerp(targetQuat, 0.2);
-  }
-
-  /** Reset car to starting position */
+  /** Reset car to start of path */
   reset(): void {
-    this.face = "top";
-    this.row = 1;
-    this.col = 1;
-    this.heading = "north";
+    this.pathIndex = 0;
     this.progress = 0;
+    this.direction = 1;
     this.crashed = false;
-    this.updateWorldPosition();
   }
 }
 
-function oppositeDir(d: Dir): Dir {
-  switch (d) {
-    case "north":
-      return "south";
-    case "south":
-      return "north";
-    case "east":
-      return "west";
-    case "west":
-      return "east";
-  }
-}
-
-function dirToAngle(d: Dir): number {
-  switch (d) {
-    case "north":
-      return 0;
-    case "east":
-      return -Math.PI / 2;
-    case "south":
-      return Math.PI;
-    case "west":
-      return Math.PI / 2;
-  }
-}
-
-/**
- * Must match cubeRenderer.ts face group rotations exactly.
- * Renderer builds tiles flat in XZ (Y up = outward normal),
- * then rotates the face group.
- */
 function getFaceQuaternion(face: FaceId): THREE.Quaternion {
   const q = new THREE.Quaternion();
   switch (face) {
     case "top":
-      // No rotation — Y already up
       break;
     case "bottom":
       q.setFromEuler(new THREE.Euler(Math.PI, 0, 0));
