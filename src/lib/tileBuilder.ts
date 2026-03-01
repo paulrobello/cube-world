@@ -626,55 +626,337 @@ function createBuilding(): THREE.Group {
 }
 
 function createCommercialBuilding(g: THREE.Group): void {
-  const h = 0.2 + Math.random() * 0.35;
-  const w = 0.3 + Math.random() * 0.15;
-  const d = 0.3 + Math.random() * 0.15;
-  const colors = [0xbbbbbb, 0x99aabb, 0x8899aa, 0xaabbcc];
-  const buildMat = new THREE.MeshLambertMaterial({
-    color: colors[Math.floor(Math.random() * colors.length)],
+  // --- Building style selection ---
+  const styles = ['glass', 'brick', 'concrete', 'modern'] as const;
+  const style = styles[Math.floor(Math.random() * styles.length)];
+
+  const stylePalettes: Record<string, number[]> = {
+    glass:    [0x88bbdd, 0x6699cc, 0x77aacc, 0x99ccee, 0xaaddff],
+    brick:    [0xaa5533, 0x994422, 0xbb6644, 0x885533, 0xcc7755],
+    concrete: [0xaaaaaa, 0x999999, 0xbbbbbb, 0x888888, 0xcccccc],
+    modern:   [0xeeeeee, 0xdddddd, 0xf5f5f5, 0xccccdd, 0xe0e0e0],
+  };
+  const palette = stylePalettes[style];
+  const buildColor = palette[Math.floor(Math.random() * palette.length)];
+
+  // --- Decide if we do a dual-building layout ---
+  const doDual = Math.random() < 0.25;
+
+  interface BldgInfo { w: number; h: number; d: number; ox: number; oz: number; }
+  const buildings: BldgInfo[] = [];
+
+  if (doDual) {
+    // Two smaller buildings offset from each other
+    const h1 = 0.12 + Math.random() * 0.2;
+    const h2 = 0.12 + Math.random() * 0.2;
+    const w1 = 0.15 + Math.random() * 0.1;
+    const d1 = 0.2 + Math.random() * 0.1;
+    const w2 = 0.15 + Math.random() * 0.1;
+    const d2 = 0.2 + Math.random() * 0.1;
+    buildings.push({ w: w1, h: h1, d: d1, ox: -0.15, oz: -0.05 });
+    buildings.push({ w: w2, h: h2, d: d2, ox: 0.12, oz: 0.08 });
+  } else {
+    // Single building with dramatic height variation
+    const h = style === 'glass' ? 0.25 + Math.random() * 0.45
+            : style === 'modern' ? 0.2 + Math.random() * 0.35
+            : 0.12 + Math.random() * 0.3;
+    const w = 0.25 + Math.random() * 0.2;
+    const d = 0.25 + Math.random() * 0.2;
+    buildings.push({ w, h, d, ox: 0, oz: 0.02 });
+  }
+
+  let tallestH = 0;
+  let tallestIdx = 0;
+
+  buildings.forEach((b, idx) => {
+    if (b.h > tallestH) { tallestH = b.h; tallestIdx = idx; }
+
+    const buildMat = new THREE.MeshLambertMaterial({ color: buildColor });
+    const building = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), buildMat);
+    building.position.set(b.ox, b.h / 2, b.oz);
+    g.add(building);
+
+    // --- Flat roof with ledge ---
+    const roofGeo = new THREE.BoxGeometry(b.w + 0.03, 0.02, b.d + 0.03);
+    const roofMat = new THREE.MeshLambertMaterial({ color: 0x556666 });
+    const roof = new THREE.Mesh(roofGeo, roofMat);
+    roof.position.set(b.ox, b.h + 0.01, b.oz);
+    g.add(roof);
+
+    // =====================
+    // ROOFTOP DETAILS
+    // =====================
+
+    // AC unit cluster (2-3 units)
+    if (Math.random() > 0.3) {
+      const acMat = new THREE.MeshLambertMaterial({ color: 0x999999 });
+      const numAC = 2 + Math.floor(Math.random() * 2);
+      const clusterX = b.ox + (Math.random() - 0.5) * b.w * 0.4;
+      const clusterZ = b.oz + (Math.random() - 0.5) * b.d * 0.4;
+      for (let i = 0; i < numAC; i++) {
+        const acSize = 0.03 + Math.random() * 0.03;
+        const ac = new THREE.Mesh(
+          new THREE.BoxGeometry(acSize, acSize * 0.7, acSize),
+          acMat
+        );
+        ac.position.set(
+          clusterX + (i - numAC / 2) * 0.045,
+          b.h + 0.02 + acSize * 0.35,
+          clusterZ
+        );
+        g.add(ac);
+      }
+    }
+
+    // Antenna
+    if (Math.random() > 0.5) {
+      const antennaGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4);
+      const antennaMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
+      const antenna = new THREE.Mesh(antennaGeo, antennaMat);
+      const ax = b.ox + (Math.random() - 0.5) * b.w * 0.4;
+      const az = b.oz + (Math.random() - 0.5) * b.d * 0.4;
+      antenna.position.set(ax, b.h + 0.08, az);
+      g.add(antenna);
+      const blinkerMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+      const blinker = new THREE.Mesh(new THREE.SphereGeometry(0.008, 4, 4), blinkerMat);
+      blinker.position.set(ax, b.h + 0.14, az);
+      g.add(blinker);
+    }
+
+    // Water tank (cylinder on stilts)
+    if (Math.random() > 0.6) {
+      const tankMat = new THREE.MeshLambertMaterial({ color: 0x777777 });
+      const tankR = 0.025 + Math.random() * 0.015;
+      const tankH = 0.04;
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(tankR, tankR, tankH, 8),
+        tankMat
+      );
+      const tx = b.ox + (Math.random() - 0.5) * b.w * 0.3;
+      const tz = b.oz + (Math.random() - 0.5) * b.d * 0.3;
+      const stiltsH = 0.03;
+      tank.position.set(tx, b.h + stiltsH + tankH / 2 + 0.02, tz);
+      g.add(tank);
+      // Stilts (4 legs)
+      const legMat = new THREE.MeshLambertMaterial({ color: 0x555555 });
+      for (let li = 0; li < 4; li++) {
+        const angle = (li / 4) * Math.PI * 2;
+        const leg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.003, 0.003, stiltsH, 4),
+          legMat
+        );
+        leg.position.set(
+          tx + Math.cos(angle) * tankR * 0.7,
+          b.h + stiltsH / 2 + 0.02,
+          tz + Math.sin(angle) * tankR * 0.7
+        );
+        g.add(leg);
+      }
+    }
+
+    // Satellite dish
+    if (Math.random() > 0.7) {
+      const dishMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+      const dish = new THREE.Mesh(
+        new THREE.CircleGeometry(0.02, 8),
+        dishMat
+      );
+      dish.position.set(
+        b.ox + (Math.random() - 0.5) * b.w * 0.3,
+        b.h + 0.04,
+        b.oz + (Math.random() - 0.5) * b.d * 0.3
+      );
+      dish.rotation.x = -Math.PI * 0.3;
+      dish.rotation.y = Math.random() * Math.PI * 2;
+      g.add(dish);
+      // Dish post
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.003, 0.003, 0.03, 4),
+        new THREE.MeshLambertMaterial({ color: 0x888888 })
+      );
+      post.position.set(dish.position.x, b.h + 0.025, dish.position.z);
+      g.add(post);
+    }
+
+    // Rooftop garden (green patch with bushes)
+    if (Math.random() > 0.7 && b.w > 0.25) {
+      const gardenMat = new THREE.MeshLambertMaterial({ color: 0x44aa44 });
+      const gw = b.w * 0.35;
+      const gd = b.d * 0.35;
+      const garden = new THREE.Mesh(
+        new THREE.BoxGeometry(gw, 0.005, gd),
+        gardenMat
+      );
+      const gx = b.ox + (Math.random() - 0.5) * b.w * 0.3;
+      const gz = b.oz + (Math.random() - 0.5) * b.d * 0.3;
+      garden.position.set(gx, b.h + 0.025, gz);
+      g.add(garden);
+      // Tiny bushes on garden
+      for (let bi = 0; bi < 3; bi++) {
+        const bush = createBush();
+        bush.scale.setScalar(0.3);
+        bush.position.set(
+          gx + (Math.random() - 0.5) * gw * 0.6,
+          b.h + 0.035,
+          gz + (Math.random() - 0.5) * gd * 0.6
+        );
+        g.add(bush);
+      }
+    }
+
+    // Helipad on tallest building (if tall enough)
+    if (idx === tallestIdx && b.h > 0.35 && Math.random() > 0.4) {
+      // Circle
+      const padMat = new THREE.MeshLambertMaterial({ color: 0xffff00 });
+      const pad = new THREE.Mesh(
+        new THREE.RingGeometry(0.04, 0.05, 16),
+        padMat
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(b.ox, b.h + 0.025, b.oz);
+      g.add(pad);
+      // H marking (two vertical bars + crossbar)
+      const hMat = new THREE.MeshLambertMaterial({ color: 0xffff00 });
+      const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.001, 0.04), hMat);
+      hBar1.position.set(b.ox - 0.012, b.h + 0.026, b.oz);
+      g.add(hBar1);
+      const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.001, 0.04), hMat);
+      hBar2.position.set(b.ox + 0.012, b.h + 0.026, b.oz);
+      g.add(hBar2);
+      const hCross = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.001, 0.006), hMat);
+      hCross.position.set(b.ox, b.h + 0.026, b.oz);
+      g.add(hCross);
+    }
+
+    // =====================
+    // GROUND LEVEL DETAILS
+    // =====================
+
+    // Entry door on front face (negative Z side)
+    const doorMat = new THREE.MeshLambertMaterial({ color: 0x443322 });
+    const doorW = 0.04;
+    const doorH = 0.06;
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, doorH), doorMat);
+    door.position.set(b.ox, doorH / 2, b.oz - b.d / 2 - 0.001);
+    g.add(door);
+
+    // Awning/canopy over entrance
+    if (Math.random() > 0.3) {
+      const awningColors = [0xcc3333, 0x3366cc, 0x33aa55, 0xeeaa22, 0x884488];
+      const awningMat = new THREE.MeshLambertMaterial({
+        color: awningColors[Math.floor(Math.random() * awningColors.length)],
+      });
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(doorW + 0.03, 0.005, 0.03),
+        awningMat
+      );
+      awning.position.set(b.ox, doorH + 0.005, b.oz - b.d / 2 - 0.015);
+      g.add(awning);
+    }
+
+    // Signage on building front
+    if (Math.random() > 0.25) {
+      const signColors = [0xff4444, 0x4488ff, 0x44cc44, 0xffaa00, 0xff66cc, 0xffffff];
+      const signMat = new THREE.MeshBasicMaterial({
+        color: signColors[Math.floor(Math.random() * signColors.length)],
+      });
+      const signW = 0.06 + Math.random() * 0.06;
+      const signH = 0.02 + Math.random() * 0.015;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+      const signY = Math.min(b.h * 0.7, b.h - 0.03);
+      sign.position.set(b.ox, signY, b.oz - b.d / 2 - 0.001);
+      g.add(sign);
+      windowMaterials.push(signMat); // glow at night
+    }
+
+    // Windows
+    addWindows(g, b.w, b.h, b.d, new THREE.Vector3(b.ox, 0, b.oz));
   });
-  const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildMat);
-  building.position.y = h / 2;
-  g.add(building);
 
-  // Flat roof with ledge
-  const roofGeo = new THREE.BoxGeometry(w + 0.04, 0.025, d + 0.04);
-  const roofMat = new THREE.MeshLambertMaterial({ color: 0x556666 });
-  const roof = new THREE.Mesh(roofGeo, roofMat);
-  roof.position.y = h + 0.0125;
-  g.add(roof);
+  // =====================
+  // PARKING AREA
+  // =====================
+  // Place parking on one side of the building(s)
+  const parkSide = Math.random() > 0.5 ? 1 : -1;
+  const mainB = buildings[0];
+  const parkX = mainB.ox + parkSide * (mainB.w / 2 + 0.08);
+  const parkZ = mainB.oz;
 
-  // Rooftop details: AC units, antennas
+  // Dark parking surface
+  const parkSurfaceMat = new THREE.MeshLambertMaterial({ color: 0x444444 });
+  const parkW = 0.12;
+  const parkD = 0.18;
+  const parkSurface = new THREE.Mesh(
+    new THREE.BoxGeometry(parkW, 0.002, parkD),
+    parkSurfaceMat
+  );
+  parkSurface.position.set(parkX, 0.002, parkZ);
+  g.add(parkSurface);
+
+  // Parking space lines + parked cars
+  const numSpaces = 2 + Math.floor(Math.random() * 3);
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const carColors = [0xcc2222, 0x2255cc, 0x222222, 0xeeeeee, 0x44aa44, 0xcccc22];
+  const spaceLen = parkD / numSpaces;
+
+  for (let i = 0; i <= numSpaces; i++) {
+    const lineZ = parkZ - parkD / 2 + i * spaceLen;
+    const line = new THREE.Mesh(
+      new THREE.BoxGeometry(parkW * 0.8, 0.001, 0.004),
+      lineMat
+    );
+    line.position.set(parkX, 0.004, lineZ);
+    g.add(line);
+  }
+
+  // Parked cars (tiny colored boxes in some spaces)
+  for (let i = 0; i < numSpaces; i++) {
+    if (Math.random() > 0.55) continue;
+    const carMat = new THREE.MeshLambertMaterial({
+      color: carColors[Math.floor(Math.random() * carColors.length)],
+    });
+    const car = new THREE.Mesh(
+      new THREE.BoxGeometry(0.035, 0.02, spaceLen * 0.65),
+      carMat
+    );
+    car.position.set(
+      parkX,
+      0.013,
+      parkZ - parkD / 2 + (i + 0.5) * spaceLen
+    );
+    g.add(car);
+  }
+
+  // Light pole in parking area
+  addStreetLight(g, parkX, parkZ - parkD / 2 - 0.02);
+
+  // =====================
+  // SIDEWALK along front
+  // =====================
+  const swMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  const sw = new THREE.Mesh(
+    new THREE.BoxGeometry(TILE_SIZE * 0.8, 0.003, 0.06),
+    swMat
+  );
+  sw.position.set(0, 0.002, -TILE_SIZE * 0.4);
+  g.add(sw);
+
+  // =====================
+  // DUMPSTER behind building
+  // =====================
   if (Math.random() > 0.4) {
-    const acGeo = new THREE.BoxGeometry(0.06, 0.04, 0.06);
-    const acMat = new THREE.MeshLambertMaterial({ color: 0x999999 });
-    const ac = new THREE.Mesh(acGeo, acMat);
-    ac.position.set(
-      (Math.random() - 0.5) * w * 0.5,
-      h + 0.04,
-      (Math.random() - 0.5) * d * 0.5
+    const dumpMat = new THREE.MeshLambertMaterial({ color: 0x334433 });
+    const dumpster = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.035, 0.035),
+      dumpMat
     );
-    g.add(ac);
-  }
-  if (Math.random() > 0.5) {
-    const antennaGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.12, 4);
-    const antennaMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
-    const antenna = new THREE.Mesh(antennaGeo, antennaMat);
-    antenna.position.set(
-      (Math.random() - 0.5) * w * 0.4,
-      h + 0.08,
-      (Math.random() - 0.5) * d * 0.4
+    dumpster.position.set(
+      mainB.ox + (Math.random() - 0.5) * 0.1,
+      0.0175,
+      mainB.oz + mainB.d / 2 + 0.04
     );
-    g.add(antenna);
-    // Blinking red light on antenna
-    const blinkerMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
-    const blinker = new THREE.Mesh(new THREE.SphereGeometry(0.01, 4, 4), blinkerMat);
-    blinker.position.set(antenna.position.x, h + 0.14, antenna.position.z);
-    g.add(blinker);
+    g.add(dumpster);
   }
-
-  // Windows — emissive at night
-  addWindows(g, w, h, d, building.position);
 }
 
 function addWindows(
