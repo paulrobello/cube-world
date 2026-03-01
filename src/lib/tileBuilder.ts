@@ -315,31 +315,80 @@ function createRoadTee(): THREE.Group {
 
 // ==================== NATURE TILES ====================
 
+function createGrassBlade(): THREE.Mesh {
+  // Thin tapered triangle blade
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(0.004, 0);
+  shape.lineTo(0.001, 0.06 + Math.random() * 0.05);
+  shape.lineTo(-0.001, 0.06 + Math.random() * 0.05);
+  shape.lineTo(-0.004, 0);
+  const geo = new THREE.ShapeGeometry(shape);
+  const hue = 0.28 + Math.random() * 0.08;
+  const lightness = 0.25 + Math.random() * 0.15;
+  const mat = new THREE.MeshLambertMaterial({
+    color: new THREE.Color().setHSL(hue, 0.7, lightness),
+    side: THREE.DoubleSide,
+  });
+  return new THREE.Mesh(geo, mat);
+}
+
 function createGrass(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x4a7c59));
-  for (let i = 0; i < 6; i++) {
+
+  // Dense grass blades
+  const bladeCount = 60 + Math.floor(Math.random() * 30);
+  for (let i = 0; i < bladeCount; i++) {
+    const blade = createGrassBlade();
+    const x = (Math.random() - 0.5) * 0.85;
+    const z = (Math.random() - 0.5) * 0.85;
+    blade.position.set(x, 0, z);
+    // Random rotation around Y for variety
+    blade.rotation.y = Math.random() * Math.PI;
+    // Slight lean
+    blade.rotation.z = (Math.random() - 0.5) * 0.3;
+    g.add(blade);
+  }
+
+  // A few cone tufts for volume
+  for (let i = 0; i < 4; i++) {
     const x = (Math.random() - 0.5) * 0.7;
     const z = (Math.random() - 0.5) * 0.7;
-    const height = 0.05 + Math.random() * 0.08;
-    const tuftGeo = new THREE.ConeGeometry(0.03, height, 4);
+    const height = 0.04 + Math.random() * 0.05;
+    const tuftGeo = new THREE.ConeGeometry(0.025, height, 4);
     const tuftMat = new THREE.MeshLambertMaterial({
-      color: new THREE.Color().setHSL(0.3, 0.6, 0.3 + Math.random() * 0.2),
+      color: new THREE.Color().setHSL(0.3, 0.6, 0.28 + Math.random() * 0.15),
     });
     const tuft = new THREE.Mesh(tuftGeo, tuftMat);
     tuft.position.set(x, height / 2, z);
     g.add(tuft);
   }
-  // Occasionally add a small flower
-  if (Math.random() > 0.5) {
-    const flowerGeo = new THREE.SphereGeometry(0.02, 4, 4);
-    const flowerColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xffff66];
-    const flowerMat = new THREE.MeshBasicMaterial({
-      color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
-    });
-    const flower = new THREE.Mesh(flowerGeo, flowerMat);
-    flower.position.set((Math.random() - 0.5) * 0.5, 0.06, (Math.random() - 0.5) * 0.5);
-    g.add(flower);
+
+  // Occasionally add flowers
+  if (Math.random() > 0.4) {
+    const flowerCount = 1 + Math.floor(Math.random() * 3);
+    const flowerColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xffff66, 0xff4466, 0x88ccff];
+    for (let i = 0; i < flowerCount; i++) {
+      const flowerGeo = new THREE.SphereGeometry(0.018, 5, 5);
+      const flowerMat = new THREE.MeshBasicMaterial({
+        color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+      });
+      const flower = new THREE.Mesh(flowerGeo, flowerMat);
+      const stemH = 0.04 + Math.random() * 0.04;
+      flower.position.set(
+        (Math.random() - 0.5) * 0.6,
+        stemH + 0.02,
+        (Math.random() - 0.5) * 0.6
+      );
+      g.add(flower);
+      // Thin stem
+      const stemGeo = new THREE.CylinderGeometry(0.003, 0.003, stemH, 3);
+      const stemMat = new THREE.MeshLambertMaterial({ color: 0x3a6b3a });
+      const stem = new THREE.Mesh(stemGeo, stemMat);
+      stem.position.set(flower.position.x, stemH / 2, flower.position.z);
+      g.add(stem);
+    }
   }
   return g;
 }
