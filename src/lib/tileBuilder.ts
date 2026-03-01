@@ -70,10 +70,62 @@ export function buildTileMesh(tile: Tile): THREE.Group {
   return group;
 }
 
+let _roadNormalMap: THREE.DataTexture | null = null;
+function getRoadNormalMap(): THREE.DataTexture {
+  if (_roadNormalMap) return _roadNormalMap;
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    // Perturb normal slightly for asphalt grain
+    const nx = (Math.random() - 0.5) * 0.3;
+    const ny = (Math.random() - 0.5) * 0.3;
+    const nz = 1.0;
+    const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    data[i * 4] = ((nx / len) * 0.5 + 0.5) * 255;
+    data[i * 4 + 1] = ((ny / len) * 0.5 + 0.5) * 255;
+    data[i * 4 + 2] = ((nz / len) * 0.5 + 0.5) * 255;
+    data[i * 4 + 3] = 255;
+  }
+  _roadNormalMap = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  _roadNormalMap.wrapS = _roadNormalMap.wrapT = THREE.RepeatWrapping;
+  _roadNormalMap.repeat.set(2, 2);
+  _roadNormalMap.needsUpdate = true;
+  return _roadNormalMap;
+}
+
+let _roadBumpMap: THREE.DataTexture | null = null;
+function getRoadBumpMap(): THREE.DataTexture {
+  if (_roadBumpMap) return _roadBumpMap;
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    // Coarse aggregate + fine grain
+    const coarse = Math.random() > 0.85 ? 180 + Math.random() * 75 : 0;
+    const fine = Math.random() * 40;
+    const v = Math.min(255, coarse + fine);
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v;
+    data[i * 4 + 3] = 255;
+  }
+  _roadBumpMap = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  _roadBumpMap.wrapS = _roadBumpMap.wrapT = THREE.RepeatWrapping;
+  _roadBumpMap.repeat.set(2, 2);
+  _roadBumpMap.needsUpdate = true;
+  return _roadBumpMap;
+}
+
 function createBasePlane(color: number, rough = false): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE);
   const mat = rough
-    ? new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.95, metalness: 0.0 })
+    ? new THREE.MeshStandardMaterial({
+        color,
+        side: THREE.DoubleSide,
+        roughness: 0.92,
+        metalness: 0.0,
+        normalMap: getRoadNormalMap(),
+        normalScale: new THREE.Vector2(0.4, 0.4),
+        bumpMap: getRoadBumpMap(),
+        bumpScale: 0.015,
+      })
     : new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
