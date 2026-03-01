@@ -195,6 +195,7 @@ async function triggerCrash(): Promise<void> {
   cubeState.regenerate();
   rebuildWorld();
   car.reset();
+  if (typeof applyCameraMode === "function") applyCameraMode();
   gameState = "playing";
 }
 
@@ -243,7 +244,6 @@ function animate(): void {
   // Camera
   if (!paused) {
     cameraCtrl.update(dt, carPos, car.getForwardDirection(), cameraDistance);
-    car.mesh.visible = cameraCtrl.mode !== "hood";
     controls.target.set(0, 0, 0);
     controls.update();
   } else {
@@ -376,11 +376,25 @@ const cameraModes: { mode: CameraMode; label: string }[] = [
 ];
 const savedCamMode = localStorage.getItem("cw-cam-mode") || "follow";
 let camModeIdx = Math.max(0, cameraModes.findIndex((m) => m.mode === savedCamMode));
-cameraCtrl.mode = cameraModes[camModeIdx].mode;
+
+function applyCameraMode() {
+  const mode = cameraModes[camModeIdx].mode;
+  // Detach hood cam if leaving hood mode
+  if (cameraCtrl.isHoodAttached && mode !== "hood") {
+    cameraCtrl.detachHoodCam();
+  }
+  cameraCtrl.mode = mode;
+  // Attach hood cam if entering hood mode
+  if (mode === "hood" && !cameraCtrl.isHoodAttached) {
+    cameraCtrl.attachHoodCam(car.mesh);
+  }
+  car.mesh.visible = mode !== "hood";
+}
+applyCameraMode();
 
 const camBtn = makeBtn(cameraModes[camModeIdx].label, () => {
   camModeIdx = (camModeIdx + 1) % cameraModes.length;
-  cameraCtrl.mode = cameraModes[camModeIdx].mode;
+  applyCameraMode();
   camBtn.textContent = cameraModes[camModeIdx].label;
   localStorage.setItem("cw-cam-mode", cameraModes[camModeIdx].mode);
 });
@@ -410,6 +424,7 @@ panelBody.appendChild(
     cubeState.regenerate();
     rebuildWorld();
     car.reset();
+  if (typeof applyCameraMode === "function") applyCameraMode();
   })
 );
 
@@ -449,6 +464,7 @@ canvas.addEventListener("dblclick", () => {
   cubeState.regenerate();
   rebuildWorld();
   car.reset();
+  if (typeof applyCameraMode === "function") applyCameraMode();
 });
 
 let lastTap = 0;
@@ -460,6 +476,7 @@ canvas.addEventListener("touchend", (e) => {
         cubeState.regenerate();
         rebuildWorld();
         car.reset();
+  if (typeof applyCameraMode === "function") applyCameraMode();
       }
       lastTap = 0;
     } else {

@@ -29,7 +29,7 @@ export class CameraController {
         this.updateCinematic(dt, cameraDistance);
         break;
       case "hood":
-        this.updateHood(carPos, carForward);
+        this.updateHood();
         break;
     }
   }
@@ -67,22 +67,34 @@ export class CameraController {
     this.camera.lookAt(0, 0, 0);
   }
 
-  private updateHood(carPos: THREE.Vector3, carForward: THREE.Vector3): void {
-    const normal = carPos.clone().normalize();
+  attachHoodCam(carMesh: THREE.Object3D): void {
+    // Parent camera to car — local offset: above and behind, looking forward
+    carMesh.add(this.camera);
+    this.camera.position.set(0, 0.4, -0.3); // Y=up from car, Z=behind (car faces +Z)
+    this.camera.rotation.set(0, 0, 0);
+    this.camera.lookAt(new THREE.Vector3(0, 0.2, 2)); // look ahead
+    this._hoodParent = carMesh;
+  }
 
-    // Position: above and slightly behind the car
-    const camPos = carPos.clone()
-      .add(normal.clone().multiplyScalar(0.3))
-      .add(carForward.clone().multiplyScalar(-0.15));
-    this.camera.position.lerp(camPos, 0.15);
+  detachHoodCam(): void {
+    if (this._hoodParent) {
+      // Get world position before detaching
+      const worldPos = new THREE.Vector3();
+      this.camera.getWorldPosition(worldPos);
+      this._hoodParent.remove(this.camera);
+      this.camera.position.copy(worldPos);
+      this.camera.up.set(0, 1, 0);
+      this._hoodParent = null;
+    }
+  }
 
-    // Look ahead along the road
-    const lookTarget = carPos.clone()
-      .add(normal.clone().multiplyScalar(0.1))
-      .add(carForward.clone().multiplyScalar(2.5));
-    this.camera.lookAt(lookTarget);
+  private _hoodParent: THREE.Object3D | null = null;
 
-    // Face normal is "up"
-    this.camera.up.copy(normal);
+  get isHoodAttached(): boolean {
+    return this._hoodParent !== null;
+  }
+
+  private updateHood(): void {
+    // Camera is parented to car — nothing to do, transforms are automatic
   }
 }
