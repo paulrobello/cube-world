@@ -58,6 +58,25 @@ export class CubeRenderer {
         }
       }
 
+      // Debug: face indicator — colored sphere + initial letter in corner
+      const faceColors: Record<FaceId, number> = {
+        top: 0xff0000, bottom: 0x00ff00, front: 0x0000ff,
+        back: 0xffff00, right: 0xff00ff, left: 0x00ffff,
+      };
+      const indicator = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 8, 8),
+        new THREE.MeshBasicMaterial({ color: faceColors[faceId] })
+      );
+      indicator.position.set(-1.2, 0.15, -1.2); // top-left corner of face
+      faceGroup.add(indicator);
+      // Second smaller sphere offset to make a "pointer" showing face orientation
+      const pointer = new THREE.Mesh(
+        new THREE.ConeGeometry(0.05, 0.12, 6),
+        new THREE.MeshBasicMaterial({ color: faceColors[faceId] })
+      );
+      pointer.position.set(-1.2, 0.15, -0.9); // points "south" in local space
+      faceGroup.add(pointer);
+
       // Now rotate and position the face group to sit on the cube.
       // After building, tiles are in XZ with +Y as "up" (outward normal).
       // We need to:
