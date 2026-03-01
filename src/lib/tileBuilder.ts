@@ -34,7 +34,7 @@ export function buildTileMesh(tile: Tile): THREE.Group {
       break;
   }
 
-  group.rotation.y = THREE.MathUtils.degToRad(tile.rotation);
+  group.rotation.y = -THREE.MathUtils.degToRad(tile.rotation);
   return group;
 }
 
