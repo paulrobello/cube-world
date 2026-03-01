@@ -132,12 +132,12 @@ export class Car {
     const hlPower = nightIntensity * 1.5;
     this.headlightL.intensity = hlPower;
     this.headlightR.intensity = hlPower;
-    const hlColor = new THREE.Color(0x888866).lerp(new THREE.Color(0xffffcc), nightIntensity);
+    const hlColor = new THREE.Color(0x444444).lerp(new THREE.Color(0xffffcc), nightIntensity);
     this.headlightMeshMatL.color.copy(hlColor);
     this.headlightMeshMatR.color.copy(hlColor);
 
-    // Tail lights
-    const tlColor = new THREE.Color(0x330000).lerp(new THREE.Color(0xff2200), nightIntensity * 0.8 + 0.2);
+    // Tail lights — fully dark during day
+    const tlColor = new THREE.Color(0x330000).lerp(new THREE.Color(0xff2200), nightIntensity);
     this.tailLightMatL.color.copy(tlColor);
     this.tailLightMatR.color.copy(tlColor);
   }
