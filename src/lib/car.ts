@@ -14,11 +14,12 @@ export class Car {
   // Path following
   private pathIndex = 0;
   private progress = 0; // 0-1 between current and next path node
-  private speed = 0.6; // path nodes per second
+  private speed = 1.0; // path nodes per second
   private direction = 1; // 1 = forward, -1 = backward along path
 
   constructor() {
     this.mesh = this.buildCar();
+    this.mesh.scale.setScalar(1.3);
   }
 
   private buildCar(): THREE.Group {
@@ -127,11 +128,11 @@ export class Car {
       }
     }
 
-    // Slight hover above surface
+    // Hover above surface (enough to clear buildings/trees)
     const outward = targetPos.clone().normalize();
-    targetPos.add(outward.multiplyScalar(0.12));
+    targetPos.add(outward.multiplyScalar(0.45));
 
-    this.mesh.position.lerp(targetPos, 0.35);
+    this.mesh.position.copy(targetPos);
 
     // Orientation: use the current face normal as "up", move direction as "forward"
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
