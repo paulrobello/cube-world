@@ -196,26 +196,23 @@ function createRoadStraight(): THREE.Group {
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
     g.add(curb);
-    // Wedge caps at both ends
+    // Wedge caps at both ends — taper curb down to road
     for (const zSign of [-1, 1]) {
       const wedgeShape = new THREE.Shape();
-      wedgeShape.moveTo(0, 0);
-      wedgeShape.lineTo(0, 0.06);
-      wedgeShape.lineTo(0.08, 0);
+      // Profile in YZ: starts at curb height, slopes down
+      wedgeShape.moveTo(0, 0);       // road level
+      wedgeShape.lineTo(0, 0.06);    // curb height
+      wedgeShape.lineTo(0.08 * zSign, 0); // tapers to road level
       wedgeShape.lineTo(0, 0);
       const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {
         depth: 0.08,
         bevelEnabled: false,
       });
       const wedge = new THREE.Mesh(wedgeGeo, curbMat);
-      wedge.position.set(x - 0.04, 0, zSign * 0.5);
-      wedge.rotation.y = 0;
-      if (zSign > 0) {
-        wedge.rotation.x = -Math.PI / 2;
-      } else {
-        wedge.rotation.x = Math.PI / 2;
-        wedge.position.y = 0.06;
-      }
+      // Extrude goes along local Z, we need it along X (width of curb)
+      // Rotate so extrude depth = curb width (X), profile face = YZ plane
+      wedge.rotation.y = Math.PI / 2;
+      wedge.position.set(x + 0.04, 0, 0.5 * zSign);
       g.add(wedge);
     }
   }
