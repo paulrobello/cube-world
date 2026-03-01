@@ -128,31 +128,36 @@ export class Car {
       }
     }
 
-    // Hover above surface (enough to clear buildings/trees)
-    const outward = targetPos.clone().normalize();
-    targetPos.add(outward.multiplyScalar(0.45));
+    // The outward normal is the face offset direction
+    const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
+    const up = getFaceOffset(currentFace).normalize();
+
+    // Hover above surface
+    targetPos.add(up.clone().multiplyScalar(0.45));
 
     this.mesh.position.copy(targetPos);
 
-    // Orientation: use the current face normal as "up", move direction as "forward"
-    const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
-    const up = getFaceOffset(currentFace).normalize();
-    const moveDir = nextPos.clone().sub(currPos);
+    // Orientation: start with the face quaternion (puts car flat on face)
+    const faceQuat = getFaceQuaternion(currentFace);
 
+    // Then rotate on the face plane to point in move direction
+    const moveDir = nextPos.clone().sub(currPos);
     if (moveDir.lengthSq() > 0.001) {
       const forward = moveDir.normalize();
-      // Make forward perpendicular to up
+      // Project forward onto the face plane (remove up component)
       forward.sub(up.clone().multiplyScalar(forward.dot(up))).normalize();
 
       if (forward.lengthSq() > 0.001) {
         const right = new THREE.Vector3().crossVectors(forward, up).normalize();
-        // Re-derive forward to ensure orthogonal
         const correctedForward = new THREE.Vector3().crossVectors(up, right).normalize();
 
         const rotMatrix = new THREE.Matrix4().makeBasis(right, up, correctedForward);
         const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMatrix);
-        this.mesh.quaternion.slerp(targetQuat, 0.15);
+        this.mesh.quaternion.slerp(targetQuat, 0.3);
       }
+    } else {
+      // Not moving — just align to face
+      this.mesh.quaternion.slerp(faceQuat, 0.3);
     }
   }
 
