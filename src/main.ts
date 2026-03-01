@@ -220,20 +220,14 @@ function rebuildWorld(): void {
   buildDestinationMarkers();
 }
 
-// Destination visit callback — update marker appearance
+// Destination visit callback — remove marker
 car.onDestinationVisited = (destIdx: number, _type: string) => {
-  // Dim the visited marker
-  destinationGroup.children.forEach((child) => {
+  for (let i = destinationGroup.children.length - 1; i >= 0; i--) {
+    const child = destinationGroup.children[i];
     if (child.userData.destIdx === destIdx) {
-      child.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Sprite) {
-          const mat = obj.material as THREE.MeshBasicMaterial | THREE.SpriteMaterial;
-          mat.color.setHex(0x666666);
-          mat.opacity = 0.3;
-        }
-      });
+      destinationGroup.remove(child);
     }
-  });
+  }
 };
 
 rebuildWorld();
