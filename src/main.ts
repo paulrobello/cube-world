@@ -139,15 +139,44 @@ function animate(): void {
 animate();
 
 // === Controls Panel ===
+const isMobile = window.innerWidth < 768;
+
 const panel = document.createElement("div");
 panel.style.cssText = `
   position: fixed; top: 12px; right: 12px; z-index: 100;
   background: rgba(0,0,0,0.65); backdrop-filter: blur(8px);
-  border-radius: 10px; padding: 12px 14px;
-  display: flex; flex-direction: column; gap: 8px;
+  border-radius: 10px; padding: 0;
   font-family: system-ui, sans-serif; font-size: 13px; color: #eee;
-  user-select: none;
+  user-select: none; overflow: hidden;
 `;
+
+const header = document.createElement("div");
+header.style.cssText = `
+  padding: 10px 14px; cursor: pointer; display: flex;
+  align-items: center; justify-content: space-between;
+`;
+const title = document.createElement("div");
+title.textContent = "🌍 Cube World";
+title.style.cssText = "font-weight: 600; font-size: 14px;";
+const chevron = document.createElement("span");
+chevron.textContent = isMobile ? "▶" : "▼";
+chevron.style.cssText = "font-size: 10px; color: #aaa; margin-left: 8px; transition: transform 0.2s;";
+header.append(title, chevron);
+panel.appendChild(header);
+
+const panelBody = document.createElement("div");
+panelBody.style.cssText = `
+  display: ${isMobile ? "none" : "flex"}; flex-direction: column; gap: 8px;
+  padding: 0 14px 12px 14px;
+`;
+panel.appendChild(panelBody);
+
+let panelOpen = !isMobile;
+header.addEventListener("click", () => {
+  panelOpen = !panelOpen;
+  panelBody.style.display = panelOpen ? "flex" : "none";
+  chevron.textContent = panelOpen ? "▼" : "▶";
+});
 
 function makeBtn(label: string, onClick: () => void): HTMLButtonElement {
   const btn = document.createElement("button");
@@ -163,16 +192,11 @@ function makeBtn(label: string, onClick: () => void): HTMLButtonElement {
   return btn;
 }
 
-const title = document.createElement("div");
-title.textContent = "🌍 Cube World";
-title.style.cssText = "font-weight: 600; font-size: 14px; margin-bottom: 2px;";
-panel.appendChild(title);
-
 // Day/Night controls
 const dnLabel = document.createElement("div");
 dnLabel.textContent = "Day / Night";
 dnLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;";
-panel.appendChild(dnLabel);
+panelBody.appendChild(dnLabel);
 
 const dnRow = document.createElement("div");
 dnRow.style.cssText = "display: flex; gap: 4px;";
@@ -190,7 +214,7 @@ const btnCycle = makeBtn("🔄 Cycle", () => setMode("cycle"));
 const btnDay = makeBtn("☀️ Day", () => setMode("day"));
 const btnNight = makeBtn("🌙 Night", () => setMode("night"));
 dnRow.append(btnCycle, btnDay, btnNight);
-panel.appendChild(dnRow);
+panelBody.appendChild(dnRow);
 
 function updateActiveBtn() {
   const active = "background: rgba(100,180,255,0.35); border-color: rgba(100,180,255,0.6);";
@@ -205,7 +229,7 @@ updateActiveBtn();
 const actLabel = document.createElement("div");
 actLabel.textContent = "Actions";
 actLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
-panel.appendChild(actLabel);
+panelBody.appendChild(actLabel);
 
 const pauseBtn = makeBtn("⏸️ Pause", () => {
   paused = !paused;
@@ -215,9 +239,9 @@ const pauseBtn = makeBtn("⏸️ Pause", () => {
   }
   pauseBtn.textContent = paused ? "▶️ Resume" : "⏸️ Pause";
 });
-panel.appendChild(pauseBtn);
+panelBody.appendChild(pauseBtn);
 
-panel.appendChild(makeBtn("🔀 Regenerate World", () => {
+panelBody.appendChild(makeBtn("🔀 Regenerate World", () => {
   cubeState.regenerate();
   resetTileTracking();
   cubeRenderer.rebuild(cubeState);
