@@ -67,9 +67,17 @@ function createRoadStraight(): THREE.Group {
     edge.position.set(x, 0.005, 0);
     g.add(edge);
   }
+  // 3D curbs (visible from any angle)
+  for (const x of [-0.42, 0.42]) {
+    const curbGeo = new THREE.BoxGeometry(0.06, 0.03, TILE_SIZE);
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+    const curb = new THREE.Mesh(curbGeo, curbMat);
+    curb.position.set(x, 0.015, 0);
+    g.add(curb);
+  }
   // Grass shoulders
-  for (const x of [-0.45, 0.45]) {
-    const shoulderGeo = new THREE.PlaneGeometry(0.1, TILE_SIZE);
+  for (const x of [-0.47, 0.47]) {
+    const shoulderGeo = new THREE.PlaneGeometry(0.06, TILE_SIZE);
     const shoulderMat = new THREE.MeshLambertMaterial({ color: 0x4a7c59 });
     const shoulder = new THREE.Mesh(shoulderGeo, shoulderMat);
     shoulder.rotation.x = -Math.PI / 2;
@@ -91,6 +99,21 @@ function createRoadTurn(): THREE.Group {
   const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
   const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   g.add(new THREE.Mesh(tubeGeo, tubeMat));
+  // Outer curb (corner)
+  const outerCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(-0.42, 0.015, -0.5),
+    new THREE.Vector3(-0.42, 0.015, -0.42),
+    new THREE.Vector3(-0.5, 0.015, -0.42)
+  );
+  // Inner curb
+  const innerCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(0.42, 0.015, -0.5),
+    new THREE.Vector3(0.42, 0.015, 0.42),
+    new THREE.Vector3(0.5, 0.015, 0.42)
+  );
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(outerCurve, 8, 0.03, 4, false), curbMat));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(innerCurve, 12, 0.03, 4, false), curbMat));
   return g;
 }
 
