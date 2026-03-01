@@ -46,7 +46,11 @@ trackball.dynamicDampingFactor = 0.1;
 trackball.target.set(0, 0, 0);
 trackball.enabled = false;
 
-let paused = false;
+let paused = localStorage.getItem("cw-paused") === "true";
+if (paused) {
+  trackball.enabled = true;
+  trackball.target.set(0, 0, 0);
+}
 
 // Lighting
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -231,8 +235,9 @@ actLabel.textContent = "Actions";
 actLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
 panelBody.appendChild(actLabel);
 
-const pauseBtn = makeBtn("⏸️ Pause", () => {
+const pauseBtn = makeBtn(paused ? "▶️ Resume" : "⏸️ Pause", () => {
   paused = !paused;
+  localStorage.setItem("cw-paused", String(paused));
   trackball.enabled = paused;
   if (paused) {
     trackball.target.set(0, 0, 0);
