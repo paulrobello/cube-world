@@ -69,15 +69,29 @@ export class Environment {
       new THREE.MeshBasicMaterial({ color: 0xffee88 })
     );
     this.sun.add(sunCore);
-    // Glow sprite
+    // Glow sprite with radial gradient texture
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = 128;
+    glowCanvas.height = 128;
+    const ctx = glowCanvas.getContext("2d")!;
+    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "rgba(255, 240, 120, 0.8)");
+    grad.addColorStop(0.3, "rgba(255, 200, 60, 0.3)");
+    grad.addColorStop(0.7, "rgba(255, 180, 40, 0.08)");
+    grad.addColorStop(1, "rgba(255, 150, 30, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    const glowTex = new THREE.CanvasTexture(glowCanvas);
     const glowMat = new THREE.SpriteMaterial({
+      map: glowTex,
       color: 0xffdd44,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.6,
       blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     const glow = new THREE.Sprite(glowMat);
-    glow.scale.set(5, 5, 1);
+    glow.scale.set(6, 6, 1);
     this.sun.add(glow);
     this.sunLight = new THREE.PointLight(0xffee88, 0.5, 100);
     this.sun.add(this.sunLight);

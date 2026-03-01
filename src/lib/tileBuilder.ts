@@ -7,6 +7,24 @@ const TILE_SIZE = 1;
 export const nightEmissives: THREE.MeshLambertMaterial[] = [];
 export const windowMaterials: THREE.MeshBasicMaterial[] = [];
 export const streetLightMaterials: THREE.MeshBasicMaterial[] = [];
+
+// Shared radial glow texture for street lights
+let _streetLightGlowTex: THREE.CanvasTexture | null = null;
+function getStreetLightGlowTex(): THREE.CanvasTexture {
+  if (!_streetLightGlowTex) {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext("2d")!;
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255, 238, 120, 0.9)");
+    grad.addColorStop(0.4, "rgba(255, 220, 80, 0.3)");
+    grad.addColorStop(1, "rgba(255, 200, 60, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    _streetLightGlowTex = new THREE.CanvasTexture(c);
+  }
+  return _streetLightGlowTex;
+}
 export const pondMeshes: THREE.Mesh[] = [];
 
 /** Reset shared arrays (call before rebuild) */
@@ -85,16 +103,18 @@ function addStreetLight(g: THREE.Group, x: number, z: number): void {
   lamp.position.set(x + 0.08, 0.21, z);
   g.add(lamp);
 
-  // Glow sprite
+  // Glow sprite with radial gradient
   const glowMat = new THREE.SpriteMaterial({
+    map: getStreetLightGlowTex(),
     color: 0xffdd66,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
+    depthWrite: false,
   });
   streetLightMaterials.push(glowMat as any);
   const glowSprite = new THREE.Sprite(glowMat);
-  glowSprite.scale.set(0.15, 0.15, 1);
+  glowSprite.scale.set(0.2, 0.2, 1);
   glowSprite.position.set(x + 0.08, 0.21, z);
   g.add(glowSprite);
 }
