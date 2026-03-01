@@ -129,7 +129,7 @@ export class Car {
   updateNightLights(dayFactor: number): void {
     const nightIntensity = 1 - dayFactor;
     // Headlights
-    const hlPower = nightIntensity * 0.4;
+    const hlPower = nightIntensity * 0.15;
     this.headlightL.intensity = hlPower;
     this.headlightR.intensity = hlPower;
     const hlColor = new THREE.Color(0x444444).lerp(new THREE.Color(0xffffcc), nightIntensity);
