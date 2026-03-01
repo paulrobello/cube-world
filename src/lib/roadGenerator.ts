@@ -515,6 +515,38 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     grids[node.face][node.row][node.col] = tile;
   }
 
+  // Add spur roads branching off the main path to create intersections
+  const roadTiles = new Set<string>();
+  for (const node of path) {
+    roadTiles.add(`${node.face}-${node.row}-${node.col}`);
+  }
+
+  // For each road tile on the main path, chance to add a perpendicular spur
+  for (const node of path) {
+    if (Math.random() > 0.35) continue; // ~35% chance per tile
+    const dirs: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    // Shuffle
+    for (let i = dirs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+    }
+    for (const [dr, dc] of dirs) {
+      const nr = node.row + dr;
+      const nc = node.col + dc;
+      if (nr < 0 || nr >= 3 || nc < 0 || nc >= 3) continue;
+      const key = `${node.face}-${nr}-${nc}`;
+      if (roadTiles.has(key)) continue;
+      // Don't overwrite non-scenery
+      const existing = grids[node.face][nr][nc].type;
+      if (existing.startsWith("road-")) continue;
+      // Place a straight road spur
+      const rot = dr !== 0 ? 0 : 90; // N-S or E-W
+      grids[node.face][nr][nc] = { type: "road-straight", rotation: rot };
+      roadTiles.add(key);
+      break; // one spur per tile
+    }
+  }
+
   // Upgrade any straight road tile to T or 4-way intersection when enough adjacent straight roads exist
   for (const f of faces) {
     for (let r = 0; r < 3; r++) {
