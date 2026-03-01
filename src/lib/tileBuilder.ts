@@ -322,8 +322,8 @@ function createGrassBlade(): THREE.Mesh {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   shape.lineTo(0.004, 0);
-  shape.lineTo(0.001, 0.06 + Math.random() * 0.05);
-  shape.lineTo(-0.001, 0.06 + Math.random() * 0.05);
+  shape.lineTo(0.001, 0.045 + Math.random() * 0.037);
+  shape.lineTo(-0.001, 0.045 + Math.random() * 0.037);
   shape.lineTo(-0.004, 0);
   const geo = new THREE.ShapeGeometry(shape);
   const hue = 0.28 + Math.random() * 0.08;
@@ -520,25 +520,26 @@ function createDeciduousTree(isFall = false): THREE.Group {
   tree.add(canopy);
 
   // Green trees can have flowers or fruit
-  if (!isFall && Math.random() > 0.5) {
+  if (!isFall && Math.random() > 0.3) {
     const isFruit = Math.random() > 0.5;
-    const dotCount = isFruit ? 3 + Math.floor(Math.random() * 4) : 4 + Math.floor(Math.random() * 5);
+    const dotCount = isFruit ? 4 + Math.floor(Math.random() * 5) : 6 + Math.floor(Math.random() * 6);
     const dotColors = isFruit
       ? [0xff3333, 0xff6600, 0xffcc00] // apples, oranges, lemons
       : [0xff88cc, 0xffffff, 0xffaadd, 0xff66aa, 0xccaaff]; // blossoms
-    const dotSize = isFruit ? 0.012 : 0.008;
+    const dotSize = isFruit ? 0.018 : 0.014;
     for (let i = 0; i < dotCount; i++) {
       const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(dotSize + Math.random() * 0.005, 4, 4),
+        new THREE.SphereGeometry(dotSize + Math.random() * 0.006, 5, 5),
         new THREE.MeshBasicMaterial({ color: dotColors[Math.floor(Math.random() * dotColors.length)] })
       );
+      // Place on canopy surface
       const a = Math.random() * Math.PI * 2;
-      const phi = Math.random() * Math.PI * 0.6;
-      const dr = canopyR * (0.7 + Math.random() * 0.3);
+      const phi = Math.random() * Math.PI * 0.7;
+      const surfaceR = canopyR * 0.95;
       dot.position.set(
-        Math.sin(phi) * Math.cos(a) * dr,
-        canopy.position.y + Math.sin(phi) * Math.sin(a) * dr * 0.5,
-        Math.cos(phi) * dr
+        Math.sin(phi) * Math.cos(a) * surfaceR,
+        canopy.position.y + Math.cos(phi) * surfaceR * (canopy.scale.y || 1),
+        Math.sin(phi) * Math.sin(a) * surfaceR
       );
       tree.add(dot);
     }
