@@ -96,6 +96,7 @@ const airFreshener = new AirFreshener();
 // ===== Car =====
 const car = new Car();
 scene.add(car.mesh);
+scene.add(camera);
 
 // ===== Build world =====
 function rebuildWorld(): void {
