@@ -82,16 +82,15 @@ function createRoadStraight(): THREE.Group {
 function createRoadTurn(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555));
-  // Curved center line approximation
+  // Curved center line using a tube for consistent width
   const curve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(0, 0.005, -0.4),
-    new THREE.Vector3(0, 0.005, 0),
-    new THREE.Vector3(0.4, 0.005, 0)
+    new THREE.Vector3(0, 0.01, -0.4),
+    new THREE.Vector3(0, 0.01, 0),
+    new THREE.Vector3(0.4, 0.01, 0)
   );
-  const points = curve.getPoints(12);
-  const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-  const lineMat = new THREE.LineBasicMaterial({ color: 0xffcc00 });
-  g.add(new THREE.Line(lineGeo, lineMat));
+  const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
+  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  g.add(new THREE.Mesh(tubeGeo, tubeMat));
   return g;
 }
 
