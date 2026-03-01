@@ -38,6 +38,15 @@ export class Car {
   // Braking state (exposed for external use)
   braking = false;
 
+  // Destination system
+  destinations: { pathIdx: number; type: string; visited: boolean }[] = [];
+  private destinationPauseTimer = 0;
+  private currentDestinationIdx = -1;
+  /** Fires once per destination visit */
+  onDestinationVisited?: (destIdx: number, type: string) => void;
+  /** True when all destinations have been visited */
+  allDestinationsVisited = false;
+
   constructor() {
     this.headlightL = new THREE.PointLight(0xffffcc, 0, 3, 3);
     this.headlightR = new THREE.PointLight(0xffffcc, 0, 3, 3);
@@ -234,6 +243,39 @@ export class Car {
       return;
     }
 
+    // Destination pause
+    if (this.destinationPauseTimer > 0) {
+      this.destinationPauseTimer -= dt;
+      this.braking = true;
+      this.currentSpeed = 0;
+      if (this.destinationPauseTimer <= 0) {
+        this.decelerating = false;
+      }
+      return;
+    }
+
+    // Check if we've arrived at a destination
+    if (this.destinations.length > 0) {
+      for (let i = 0; i < this.destinations.length; i++) {
+        const dest = this.destinations[i];
+        if (!dest.visited && Math.abs(this.pathIndex - dest.pathIdx) <= 0) {
+          dest.visited = true;
+          this.currentDestinationIdx = i;
+          this.destinationPauseTimer = 2.0;
+          this.currentSpeed = 0;
+          this.progress = 0;
+          if (this.onDestinationVisited) {
+            this.onDestinationVisited(i, dest.type);
+          }
+          // Check if all visited
+          if (this.destinations.every((d) => d.visited)) {
+            this.allDestinationsVisited = true;
+          }
+          break;
+        }
+      }
+    }
+
     const path = cubeState.roadPath;
     if (path.length < 2) {
       this.crashed = true;
@@ -397,6 +439,56 @@ export class Car {
     return getFaceTransform(face).euler;
   }
 
+  /** Plan random destinations along the road path. Call after world generation. */
+  planDestinations(cubeState: CubeState): void {
+    this.destinations = [];
+    this.allDestinationsVisited = false;
+    this.currentDestinationIdx = -1;
+
+    const path = cubeState.roadPath;
+    if (path.length < 4) return;
+
+    // Find path indices adjacent to interesting tiles
+    const candidates: { pathIdx: number; type: string }[] = [];
+    const cardinals: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    const poiTypes: Record<string, string> = {
+      building: "🏪",
+      park: "🌳",
+      pond: "🎣",
+      trees: "🌲",
+    };
+    const usedTiles = new Set<string>();
+
+    for (let i = 2; i < path.length - 2; i++) {
+      const node = path[i];
+      for (const [dr, dc] of cardinals) {
+        const nr = node.row + dr;
+        const nc = node.col + dc;
+        if (nr < 0 || nr > 2 || nc < 0 || nc > 2) continue;
+        const tile = cubeState.faces[node.face][nr][nc];
+        const tileKey = `${node.face}-${nr}-${nc}`;
+        if (poiTypes[tile.type] && !usedTiles.has(tileKey)) {
+          usedTiles.add(tileKey);
+          candidates.push({ pathIdx: i, type: poiTypes[tile.type] });
+        }
+      }
+    }
+
+    if (candidates.length === 0) return;
+
+    // Pick 2-5 random destinations, spread out along the path
+    const count = Math.min(candidates.length, 2 + Math.floor(Math.random() * 4));
+    // Sort by pathIdx then pick evenly spaced
+    candidates.sort((a, b) => a.pathIdx - b.pathIdx);
+    const step = Math.max(1, Math.floor(candidates.length / count));
+    for (let i = 0; i < count; i++) {
+      const idx = Math.min(i * step + Math.floor(Math.random() * step), candidates.length - 1);
+      this.destinations.push({ ...candidates[idx], visited: false });
+    }
+    // Sort by pathIdx for sequential visiting
+    this.destinations.sort((a, b) => a.pathIdx - b.pathIdx);
+  }
+
   reset(): void {
     this.pathIndex = 0;
     this.progress = 0;
@@ -408,6 +500,10 @@ export class Car {
     this.decelerating = false;
     this.currentSpeed = this.speed;
     this.braking = false;
+    this.destinations = [];
+    this.allDestinationsVisited = false;
+    this.currentDestinationIdx = -1;
+    this.destinationPauseTimer = 0;
   }
 }
 

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 import { CubeState } from "./lib/cubeState";
+import { FaceId } from "./lib/types";
 import { CubeRenderer, animateScramble } from "./lib/cubeRenderer";
 import { Car } from "./lib/car";
 import { Environment } from "./lib/environment";
@@ -102,6 +103,91 @@ scene.add(car.mesh);
 scene.add(camera);
 
 // ===== Build world =====
+// Destination markers
+const destinationGroup = new THREE.Group();
+scene.add(destinationGroup);
+
+function buildDestinationMarkers(): void {
+  destinationGroup.clear();
+  for (const dest of car.destinations) {
+    const node = cubeState.roadPath[dest.pathIdx];
+    if (!node) continue;
+    const pos = getPathNodeWorldPos(node);
+    const { normal } = getPathNodeFaceTransform(node.face);
+    // Floating marker above the tile
+    const marker = createDestinationMarker(dest.type, dest.visited);
+    marker.position.copy(pos).add(normal.clone().multiplyScalar(0.6));
+    marker.userData.destIdx = car.destinations.indexOf(dest);
+    marker.userData.normal = normal.clone();
+    marker.userData.baseY = 0.6;
+    destinationGroup.add(marker);
+  }
+}
+
+function createDestinationMarker(emoji: string, visited: boolean): THREE.Group {
+  const group = new THREE.Group();
+
+  // Glowing beacon
+  const beaconGeo = new THREE.SphereGeometry(0.08, 8, 8);
+  const beaconMat = new THREE.MeshBasicMaterial({
+    color: visited ? 0x666666 : 0x00ff88,
+    transparent: true,
+    opacity: visited ? 0.3 : 0.8,
+  });
+  const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+  group.add(beacon);
+
+  // Glow sprite
+  if (!visited) {
+    const spriteMat = new THREE.SpriteMaterial({
+      color: 0x00ff88,
+      transparent: true,
+      opacity: 0.4,
+    });
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.scale.setScalar(0.3);
+    group.add(sprite);
+  }
+
+  // Thin line down to surface
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, -0.5, 0),
+  ]);
+  const lineMat = new THREE.LineBasicMaterial({
+    color: visited ? 0x444444 : 0x00ff88,
+    transparent: true,
+    opacity: 0.5,
+  });
+  const line = new THREE.Line(lineGeo, lineMat);
+  group.add(line);
+
+  return group;
+}
+
+/** Get world position of a path node (mirrors Car's nodeToWorldPos) */
+function getPathNodeWorldPos(node: { face: FaceId; row: number; col: number }): THREE.Vector3 {
+  const localX = (node.col - 1) * 1; // TILE_SIZE = 1
+  const localZ = (node.row - 1) * 1;
+  const localPos = new THREE.Vector3(localX, 0, localZ);
+  const { euler, offset } = getPathNodeFaceTransform(node.face);
+  localPos.applyEuler(euler);
+  localPos.add(offset);
+  return localPos;
+}
+
+function getPathNodeFaceTransform(face: FaceId): { euler: THREE.Euler; offset: THREE.Vector3; normal: THREE.Vector3 } {
+  const HALF = 1.5;
+  switch (face) {
+    case "top": return { euler: new THREE.Euler(0, 0, 0), offset: new THREE.Vector3(0, HALF, 0), normal: new THREE.Vector3(0, 1, 0) };
+    case "bottom": return { euler: new THREE.Euler(Math.PI, 0, 0), offset: new THREE.Vector3(0, -HALF, 0), normal: new THREE.Vector3(0, -1, 0) };
+    case "front": return { euler: new THREE.Euler(Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, HALF), normal: new THREE.Vector3(0, 0, 1) };
+    case "back": return { euler: new THREE.Euler(-Math.PI / 2, 0, 0), offset: new THREE.Vector3(0, 0, -HALF), normal: new THREE.Vector3(0, 0, -1) };
+    case "right": return { euler: new THREE.Euler(0, 0, -Math.PI / 2), offset: new THREE.Vector3(HALF, 0, 0), normal: new THREE.Vector3(1, 0, 0) };
+    case "left": return { euler: new THREE.Euler(0, 0, Math.PI / 2), offset: new THREE.Vector3(-HALF, 0, 0), normal: new THREE.Vector3(-1, 0, 0) };
+  }
+}
+
 function rebuildWorld(): void {
   resetTileTracking();
   cubeRenderer.rebuild(cubeState);
@@ -127,11 +213,55 @@ function rebuildWorld(): void {
 
   // People
   people.rebuild(positions.nonRoadTiles);
+
+  // Plan destinations for the car
+  car.planDestinations(cubeState);
+  buildDestinationMarkers();
 }
+
+// Destination visit callback — update marker appearance
+car.onDestinationVisited = (destIdx: number, _type: string) => {
+  // Dim the visited marker
+  destinationGroup.children.forEach((child) => {
+    if (child.userData.destIdx === destIdx) {
+      child.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Sprite) {
+          const mat = obj.material as THREE.MeshBasicMaterial | THREE.SpriteMaterial;
+          mat.color.setHex(0x666666);
+          mat.opacity = 0.3;
+        }
+      });
+    }
+  });
+};
 
 rebuildWorld();
 
 console.log("Road path length:", cubeState.roadPath.length);
+
+// Destination HUD
+const destHud = document.createElement("div");
+destHud.style.cssText = `
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 100; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+  border-radius: 8px; padding: 6px 14px;
+  font-family: system-ui, sans-serif; font-size: 13px; color: #eee;
+  user-select: none; pointer-events: none;
+  transition: opacity 0.3s;
+`;
+document.body.appendChild(destHud);
+
+function updateDestHud(): void {
+  const dests = car.destinations;
+  if (dests.length === 0) {
+    destHud.style.opacity = "0";
+    return;
+  }
+  destHud.style.opacity = "1";
+  const visited = dests.filter((d) => d.visited).length;
+  const icons = dests.map((d) => (d.visited ? "✅" : d.type)).join(" ");
+  destHud.textContent = `${icons}  (${visited}/${dests.length})`;
+}
 
 // ===== Camera tracking =====
 let cameraDistance = 7;
@@ -235,13 +365,40 @@ function animate(): void {
 
     car.update(dt, cubeState, stopped);
 
-    // Regenerate world after 1 lap (no crash)
-    if (car.laps >= 1) {
+    // After visiting all destinations → crash + scramble + new world
+    if (car.allDestinationsVisited && car.destinations.length > 0) {
+      triggerCrash();
+    }
+
+    // Fallback: also regenerate after 1 lap if no destinations
+    if (car.destinations.length === 0 && car.laps >= 1) {
       cubeState.regenerate();
       rebuildWorld();
       car.reset();
+      if (typeof applyCameraMode === "function") applyCameraMode();
     }
   }
+
+  // Update destination HUD
+  updateDestHud();
+
+  // Animate destination markers (bob + pulse)
+  destinationGroup.children.forEach((marker) => {
+    const normal = marker.userData.normal as THREE.Vector3 | undefined;
+    if (normal) {
+      const bob = Math.sin(elapsed * 2 + marker.userData.destIdx * 1.5) * 0.05;
+      const base = marker.userData.baseY as number;
+      // Recalculate base position from path node
+      const dest = car.destinations[marker.userData.destIdx];
+      if (dest) {
+        const node = cubeState.roadPath[dest.pathIdx];
+        if (node) {
+          const pos = getPathNodeWorldPos(node);
+          marker.position.copy(pos).add(normal.clone().multiplyScalar(base + bob));
+        }
+      }
+    }
+  });
 
   // Update systems
   const carPos = car.getWorldPosition();
