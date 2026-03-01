@@ -70,9 +70,11 @@ export function buildTileMesh(tile: Tile): THREE.Group {
   return group;
 }
 
-function createBasePlane(color: number): THREE.Mesh {
+function createBasePlane(color: number, rough = false): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE);
-  const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+  const mat = rough
+    ? new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.95, metalness: 0.0 })
+    : new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = -0.005;
@@ -121,7 +123,7 @@ function addStreetLight(g: THREE.Group, x: number, z: number): void {
 
 function createRoadStraight(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x555555, true));
   // Center line
   const dividerGeo = new THREE.BoxGeometry(0.05, 0.015, 0.7);
   const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
@@ -145,7 +147,7 @@ function createRoadStraight(): THREE.Group {
 
 function createRoadTurn(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x555555, true));
 
   // Yellow center divider — segmented arc from -Z edge center (0,0,-0.5) to +X edge center (0.5,0,0)
   // Arc centered at inner corner (0.5, 0, -0.5), radius 0.5, from angle π to π/2
@@ -229,7 +231,7 @@ function createRoadTurn(): THREE.Group {
 
 function createRoadCross(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x555555, true));
   for (const rot of [0, Math.PI / 2]) {
     const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
@@ -244,7 +246,7 @@ function createRoadCross(): THREE.Group {
 
 function createRoadTee(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x555555));
+  g.add(createBasePlane(0x555555, true));
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const line = new THREE.Mesh(lineGeo, lineMat);
