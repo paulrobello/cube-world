@@ -2086,7 +2086,7 @@ export function createStopSign(pos: THREE.Vector3, normal: THREE.Vector3): THREE
   octShape.closePath();
 
   const signGeo = new THREE.ShapeGeometry(octShape);
-  const signMat = new THREE.MeshBasicMaterial({ color: 0xcc0000, side: THREE.DoubleSide });
+  const signMat = new THREE.MeshStandardMaterial({ color: 0xcc0000, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.3 });
   const sign = new THREE.Mesh(signGeo, signMat);
 
   // Orient sign to face outward from cube face, on top of pole
