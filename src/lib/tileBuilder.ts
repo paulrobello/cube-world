@@ -235,19 +235,18 @@ function createRoadTurn(): THREE.Group {
 
   // Outer curbs — the two closed edges (+Z south, -X west)
   // Outer curbs trimmed to meet at corner without overlapping
-  // South curb (+Z edge): starts after west curb ends, so from -0.38 to +0.5
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.06, 0.08), curbMat);
-  southCurb.position.set(0.06, 0.03, 0.42);
+  // South curb (+Z edge): extends past +X open edge for overlap
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.08), curbMat);
+  southCurb.position.set(0.04, 0.03, 0.42);
   g.add(southCurb);
-  // West curb (-X edge): starts after south curb ends, so from -0.5 to +0.38
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.88), curbMat);
-  westCurb.position.set(-0.42, 0.03, -0.06);
+  // West curb (-X edge): extends past -Z open edge for overlap
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.96), curbMat);
+  westCurb.position.set(-0.42, 0.03, -0.04);
   g.add(westCurb);
   // Corner block where they meet
   const cornerBlock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.08), curbMat);
   cornerBlock.position.set(-0.42, 0.03, 0.42);
   g.add(cornerBlock);
-  g.add(westCurb);
 
   // Inner curb arc — same center (0.5, 0, -0.5), tight radius
   const innerR = 0.08;
