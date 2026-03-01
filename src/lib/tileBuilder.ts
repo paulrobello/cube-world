@@ -105,21 +105,16 @@ function createRoadTurn(): THREE.Group {
   const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
   const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   g.add(new THREE.Mesh(tubeGeo, tubeMat));
-  // Outer curb (corner)
-  const outerCurve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(-0.42, 0.015, -0.5),
-    new THREE.Vector3(-0.42, 0.015, -0.42),
-    new THREE.Vector3(-0.5, 0.015, -0.42)
-  );
-  // Inner curb
-  const innerCurve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(0.42, 0.015, -0.5),
-    new THREE.Vector3(0.42, 0.015, 0.42),
-    new THREE.Vector3(0.5, 0.015, 0.42)
-  );
-  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(outerCurve, 8, 0.03, 4, false), curbMat));
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(innerCurve, 12, 0.03, 4, false), curbMat));
+  // Curbs as small boxes along the edges (matches straight road style)
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
+  // North edge curb (z=-0.5 side)
+  const northCurb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.08), curbMat);
+  northCurb.position.set(-0.25, 0.03, -0.42);
+  g.add(northCurb);
+  // East edge curb (x=+0.5 side)
+  const eastCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.5), curbMat);
+  eastCurb.position.set(0.42, 0.03, 0.25);
+  g.add(eastCurb);
   return g;
 }
 
