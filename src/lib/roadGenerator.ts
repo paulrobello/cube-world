@@ -58,68 +58,6 @@ export function generateRoadPath(): PathNode[] {
     if (!moved) break;
   }
 
-  // Add spur detours: car drives down a side road and backs out
-  // Build a lookup of main path tiles → their indices
-  const pathIndex = new Map<string, number[]>();
-  for (let i = 0; i < path.length; i++) {
-    const key = `${path[i].face}-${path[i].row}-${path[i].col}`;
-    if (!pathIndex.has(key)) pathIndex.set(key, []);
-    pathIndex.get(key)!.push(i);
-  }
-
-  const usedTiles = new Set(visited);
-  const loopsToInsert: { afterIndex: number; nodes: PathNode[] }[] = [];
-  const cardinals: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-
-  for (let i = 1; i < path.length - 1; i++) {
-    if (Math.random() > 0.25) continue; // ~25% chance
-    const node = path[i];
-
-    // Try to find a loop: node → mid → rejoin (where rejoin is adjacent to another path tile)
-    for (const [dr1, dc1] of cardinals) {
-      const mr = node.row + dr1;
-      const mc = node.col + dc1;
-      if (mr < 0 || mr >= 3 || mc < 0 || mc >= 3) continue;
-      const midKey = `${node.face}-${mr}-${mc}`;
-      if (usedTiles.has(midKey)) continue;
-
-      // From mid tile, look for an adjacent main path tile (not the starting node)
-      for (const [dr2, dc2] of cardinals) {
-        const rr = mr + dr2;
-        const rc = mc + dc2;
-        if (rr < 0 || rr >= 3 || rc < 0 || rc >= 3) continue;
-        if (rr === node.row && rc === node.col) continue; // don't loop back to start
-        const rejoinKey = `${node.face}-${rr}-${rc}`;
-        const rejoinIndices = pathIndex.get(rejoinKey);
-        if (!rejoinIndices) continue;
-
-        // Found a loop! node → mid → rejoin tile
-        const rejoinIdx = rejoinIndices.find(j => Math.abs(j - i) > 1);
-        if (rejoinIdx === undefined) continue;
-
-        usedTiles.add(midKey);
-        const mid: PathNode = { face: node.face, row: mr, col: mc };
-        const rejoin: PathNode = { face: node.face, row: rr, col: rc };
-
-        // Insert: ...node, mid, rejoin, mid, node... (loop out and back)
-        // Or if rejoin is the next node on path, just: ...node, mid, rejoin...
-        loopsToInsert.push({
-          afterIndex: i,
-          nodes: [mid, rejoin, mid]
-        });
-        break;
-      }
-      if (loopsToInsert.length && loopsToInsert[loopsToInsert.length - 1]?.afterIndex === i) break;
-    }
-  }
-
-  // Insert loops in reverse order
-  for (let i = loopsToInsert.length - 1; i >= 0; i--) {
-    const { afterIndex, nodes } = loopsToInsert[i];
-    const junction = path[afterIndex];
-    path.splice(afterIndex + 1, 0, ...nodes, { ...junction });
-  }
-
   return path;
 }
 
