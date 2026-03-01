@@ -176,23 +176,30 @@ export function pathToFaceGrids(
     }
   }
 
-  // Build direction map: for each path tile, what directions connect?
-  const pathSet = new Map<string, { prev: Dir | null; next: Dir | null }>();
+  // Build direction map: for each path tile, which edges connect?
+  // entryDir = edge of THIS tile that connects to the previous tile
+  // exitDir = edge of THIS tile that connects to the next tile
+  const pathSet = new Map<string, { entry: Dir | null; exit: Dir | null }>();
 
   for (let i = 0; i < path.length; i++) {
     const node = path[i];
     const key = nodeKey(node.face, node.row, node.col);
-    let prev: Dir | null = null;
-    let next: Dir | null = null;
+    let entry: Dir | null = null;
+    let exit: Dir | null = null;
 
     if (i > 0) {
-      prev = getDirBetween(path[i - 1], node);
+      // getDirBetween gives dir from prev -> current (prev's perspective)
+      // The entry edge on the CURRENT tile is the opposite
+      const fromPrev = getDirBetween(path[i - 1], node);
+      entry = fromPrev ? oppositeDir(fromPrev) : null;
     }
     if (i < path.length - 1) {
-      next = getDirBetween(node, path[i + 1]);
+      // getDirBetween gives dir from current -> next (current's perspective)
+      // This IS the exit edge
+      exit = getDirBetween(node, path[i + 1]);
     }
 
-    pathSet.set(key, { prev, next });
+    pathSet.set(key, { entry, exit });
   }
 
   // Set road tiles
@@ -201,7 +208,7 @@ export function pathToFaceGrids(
     const row = parseInt(rowStr);
     const col = parseInt(colStr);
 
-    const tile = determineTile(dirs.prev, dirs.next);
+    const tile = determineTile(dirs.entry, dirs.exit);
     grids[face as FaceId][row][col] = tile;
   }
 
@@ -232,40 +239,37 @@ function getDirBetween(from: PathNode, to: PathNode): Dir | null {
   return null;
 }
 
-function determineTile(fromDir: Dir | null, toDir: Dir | null): Tile {
-  // Endpoints
-  if (!fromDir && toDir) return { type: "road-straight", rotation: getStraightRotation(toDir) };
-  if (fromDir && !toDir) return { type: "road-straight", rotation: getStraightRotation(fromDir) };
-  if (!fromDir && !toDir) return { type: "road-cross", rotation: 0 };
+/**
+ * Determine road tile type and rotation from entry/exit edges.
+ * entry/exit are edges of THIS tile (north/south/east/west).
+ * road-straight rotation 0 = connects north-south
+ * road-straight rotation 90 = connects east-west
+ * road-turn rotation: 0=N+E, 90=E+S, 180=S+W, 270=W+N
+ */
+function determineTile(entry: Dir | null, exit: Dir | null): Tile {
+  // Endpoints (start or end of path)
+  if (!entry && exit) return { type: "road-straight", rotation: getStraightRotation(exit) };
+  if (entry && !exit) return { type: "road-straight", rotation: getStraightRotation(entry) };
+  if (!entry && !exit) return { type: "road-cross", rotation: 0 };
 
-  const from = fromDir!;
-  const to = toDir!;
+  const edges = new Set([entry!, exit!]);
 
-  // Straight
-  if (
-    (from === "north" && to === "south") || (from === "south" && to === "north") ||
-    (from === "north" && to === "north") || (from === "south" && to === "south")
-  ) {
+  // Straight: opposite edges
+  if (edges.has("north") && edges.has("south")) {
     return { type: "road-straight", rotation: 0 };
   }
-  if (
-    (from === "east" && to === "west") || (from === "west" && to === "east") ||
-    (from === "east" && to === "east") || (from === "west" && to === "west")
-  ) {
+  if (edges.has("east") && edges.has("west")) {
     return { type: "road-straight", rotation: 90 };
   }
 
-  // Turns — determine which corner
-  const dirs = [from, to].sort();
-  const combo = dirs.join("-");
+  // Turns: adjacent edges
+  if (edges.has("north") && edges.has("east")) return { type: "road-turn", rotation: 0 };
+  if (edges.has("east") && edges.has("south")) return { type: "road-turn", rotation: 90 };
+  if (edges.has("south") && edges.has("west")) return { type: "road-turn", rotation: 180 };
+  if (edges.has("west") && edges.has("north")) return { type: "road-turn", rotation: 270 };
 
-  switch (combo) {
-    case "east-north": return { type: "road-turn", rotation: 0 };
-    case "east-south": return { type: "road-turn", rotation: 90 };
-    case "south-west": return { type: "road-turn", rotation: 180 };
-    case "north-west": return { type: "road-turn", rotation: 270 };
-    default: return { type: "road-straight", rotation: 0 };
-  }
+  // Fallback
+  return { type: "road-straight", rotation: 0 };
 }
 
 function getStraightRotation(dir: Dir): number {
