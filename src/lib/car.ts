@@ -29,8 +29,14 @@ export class Car {
   private pathIndex = 0;
   private progress = 0;
   private speed = 1.0;
+  private currentSpeed = 1.0;
   private direction = 1;
   private pauseTimer = 0;
+  private stopSignTimer = 0;
+  private decelerating = false;
+
+  // Braking state (exposed for external use)
+  braking = false;
 
   constructor() {
     this.headlightL = new THREE.PointLight(0xffffcc, 0, 3, 3);
@@ -137,10 +143,15 @@ export class Car {
     this.headlightMeshMatL.color.copy(hlColor);
     this.headlightMeshMatR.color.copy(hlColor);
 
-    // Tail lights — fully dark during day
-    const tlColor = new THREE.Color(0x330000).lerp(new THREE.Color(0xff2200), nightIntensity);
-    this.tailLightMatL.color.copy(tlColor);
-    this.tailLightMatR.color.copy(tlColor);
+    // Tail lights — bright red when braking, otherwise dim/off day, subtle night
+    if (this.braking) {
+      this.tailLightMatL.color.setHex(0xff0000);
+      this.tailLightMatR.color.setHex(0xff0000);
+    } else {
+      const tlColor = new THREE.Color(0x330000).lerp(new THREE.Color(0xff2200), nightIntensity);
+      this.tailLightMatL.color.copy(tlColor);
+      this.tailLightMatR.color.copy(tlColor);
+    }
   }
 
   /** Hide visual meshes but keep lights active (for hood cam) */
@@ -167,14 +178,62 @@ export class Car {
     return tile.type === "road-cross" || tile.type === "road-tee";
   }
 
+  /** Check if car is on a T-junction (stop sign location) */
+  isAtStopSign(cubeState: CubeState): boolean {
+    const path = cubeState.roadPath;
+    if (path.length === 0) return false;
+    const node = path[this.pathIndex];
+    if (!node) return false;
+    const tile = cubeState.faces[node.face][node.row][node.col];
+    return tile.type === "road-tee";
+  }
+
+  /** Check if car is approaching a stop (dead-end or stop sign) within N steps */
+  private isApproachingStop(cubeState: CubeState, lookAhead: number): boolean {
+    const path = cubeState.roadPath;
+    // Check if approaching dead-end
+    if (this.direction === 1 && this.pathIndex >= path.length - 1 - lookAhead) return true;
+    if (this.direction === -1 && this.pathIndex <= lookAhead) return true;
+
+    // Check if approaching a T-junction
+    for (let i = 1; i <= lookAhead; i++) {
+      const idx = this.pathIndex + this.direction * i;
+      if (idx < 0 || idx >= path.length) break;
+      const node = path[idx];
+      const tile = cubeState.faces[node.face][node.row][node.col];
+      if (tile.type === "road-tee") return true;
+    }
+    return false;
+  }
+
   /** Update car each frame */
   update(dt: number, cubeState: CubeState, stopped = false): void {
     this.crossedFace = false;
-    if (this.crashed || stopped) return;
+    if (this.crashed) return;
+
+    // Traffic light stop — car is fully stopped, braking
+    if (stopped) {
+      this.braking = true;
+      this.currentSpeed = Math.max(0, this.currentSpeed - dt * 3.0);
+      if (this.currentSpeed < 0.01) return;
+    }
 
     // Dead-end pause
     if (this.pauseTimer > 0) {
       this.pauseTimer -= dt;
+      this.braking = true;
+      this.currentSpeed = 0;
+      return;
+    }
+
+    // Stop sign pause
+    if (this.stopSignTimer > 0) {
+      this.stopSignTimer -= dt;
+      this.braking = true;
+      this.currentSpeed = 0;
+      if (this.stopSignTimer <= 0) {
+        this.decelerating = false;
+      }
       return;
     }
 
@@ -184,8 +243,24 @@ export class Car {
       return;
     }
 
+    // Deceleration/acceleration logic
+    const approaching = this.isApproachingStop(cubeState, 3);
+    if (approaching && !this.decelerating) {
+      this.decelerating = true;
+    }
+
+    if (this.decelerating) {
+      // Smooth deceleration (ease out)
+      this.currentSpeed = Math.max(0.05, this.currentSpeed - dt * 2.0);
+      this.braking = true;
+    } else {
+      // Smooth acceleration back to normal
+      this.currentSpeed = Math.min(this.speed, this.currentSpeed + dt * 1.5);
+      this.braking = this.currentSpeed < this.speed * 0.8;
+    }
+
     // Advance along path
-    this.progress += dt * this.speed;
+    this.progress += dt * this.currentSpeed;
 
     while (this.progress >= 1) {
       this.progress -= 1;
@@ -202,15 +277,31 @@ export class Car {
         this.direction = -1;
         this.progress = 0;
         this.laps += 0.5;
-        this.pauseTimer = 2.0;
+        this.pauseTimer = 1.5;
+        this.decelerating = false;
+        this.currentSpeed = 0;
         break;
       } else if (this.pathIndex <= 0) {
         this.pathIndex = 1;
         this.direction = 1;
         this.progress = 0;
         this.laps += 0.5;
-        this.pauseTimer = 2.0;
+        this.pauseTimer = 1.5;
+        this.decelerating = false;
+        this.currentSpeed = 0;
         break;
+      }
+
+      // Stop at T-junctions (stop signs)
+      const currentNode = path[this.pathIndex];
+      if (currentNode) {
+        const currentTile = cubeState.faces[currentNode.face][currentNode.row][currentNode.col];
+        if (currentTile.type === "road-tee" && this.decelerating) {
+          this.stopSignTimer = 1.5;
+          this.progress = 0;
+          this.currentSpeed = 0;
+          break;
+        }
       }
     }
 
@@ -315,6 +406,10 @@ export class Car {
     this.crashed = false;
     this.laps = 0;
     this.pauseTimer = 0;
+    this.stopSignTimer = 0;
+    this.decelerating = false;
+    this.currentSpeed = this.speed;
+    this.braking = false;
   }
 }
 

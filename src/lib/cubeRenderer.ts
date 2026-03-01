@@ -96,11 +96,13 @@ export class CubeRenderer {
     chimneys: THREE.Vector3[];
     trees: THREE.Vector3[];
     intersections: { pos: THREE.Vector3; normal: THREE.Vector3 }[];
+    stopSigns: { pos: THREE.Vector3; normal: THREE.Vector3 }[];
     nonRoadTiles: { pos: THREE.Vector3; normal: THREE.Vector3 }[];
   } {
     const chimneys: THREE.Vector3[] = [];
     const trees: THREE.Vector3[] = [];
     const intersections: { pos: THREE.Vector3; normal: THREE.Vector3 }[] = [];
+    const stopSigns: { pos: THREE.Vector3; normal: THREE.Vector3 }[] = [];
     const nonRoadTiles: { pos: THREE.Vector3; normal: THREE.Vector3 }[] = [];
 
     this.group.updateMatrixWorld(true);
@@ -119,9 +121,14 @@ export class CubeRenderer {
         const tileWorldPos = new THREE.Vector3();
         tileObj.getWorldPosition(tileWorldPos);
 
-        // Intersections
-        if (tileType === "road-cross" || tileType === "road-tee") {
+        // Intersections (4-way only for traffic lights)
+        if (tileType === "road-cross") {
           intersections.push({ pos: tileWorldPos, normal: faceNormal });
+        }
+
+        // Stop signs at T-junctions
+        if (tileType === "road-tee") {
+          stopSigns.push({ pos: tileWorldPos, normal: faceNormal });
         }
 
         // Non-road tiles
@@ -147,7 +154,7 @@ export class CubeRenderer {
       }
     }
 
-    return { chimneys, trees, intersections, nonRoadTiles };
+    return { chimneys, trees, intersections, stopSigns, nonRoadTiles };
   }
 }
 

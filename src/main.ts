@@ -6,7 +6,7 @@ import { CubeState } from "./lib/cubeState";
 import { CubeRenderer, animateScramble } from "./lib/cubeRenderer";
 import { Car } from "./lib/car";
 import { Environment } from "./lib/environment";
-import { resetTileTracking, updateTileNightEffects } from "./lib/tileBuilder";
+import { resetTileTracking, updateTileNightEffects, createStopSign } from "./lib/tileBuilder";
 import { CameraController, CameraMode } from "./lib/cameraController";
 import { ParticleManager } from "./lib/particles";
 import { AmbientAudio } from "./lib/audio";
@@ -90,6 +90,9 @@ scene.add(trafficLights.group);
 const people = new PeopleManager();
 scene.add(people.group);
 
+const stopSignGroup = new THREE.Group();
+scene.add(stopSignGroup);
+
 const audio = new AmbientAudio();
 const airFreshener = new AirFreshener();
 
@@ -115,6 +118,12 @@ function rebuildWorld(): void {
 
   // Traffic lights
   trafficLights.rebuild(positions.intersections);
+
+  // Stop signs
+  stopSignGroup.clear();
+  for (const { pos, normal } of positions.stopSigns) {
+    stopSignGroup.add(createStopSign(pos, normal));
+  }
 
   // People
   people.rebuild(positions.nonRoadTiles);
