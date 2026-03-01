@@ -121,7 +121,7 @@ export class Car {
 
       const right = new THREE.Vector3().crossVectors(forward, up).normalize();
 
-      const rotMatrix = new THREE.Matrix4().makeBasis(right, up, forward.negate());
+      const rotMatrix = new THREE.Matrix4().makeBasis(right, up, forward);
       const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMatrix);
 
       this.mesh.quaternion.slerp(targetQuat, 0.1);
