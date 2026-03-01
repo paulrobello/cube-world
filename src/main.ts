@@ -1,6 +1,7 @@
 import "./style.css";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 import { CubeState } from "./lib/cubeState";
 import { CubeRenderer } from "./lib/cubeRenderer";
 import { Car } from "./lib/car";
@@ -26,11 +27,24 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(5, 4, 5);
 
+// OrbitControls for damped auto-camera
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.target.set(0, 0, 0);
-controls.enabled = false; // disabled by default, enabled when paused
+controls.enabled = false;
+
+// TrackballControls for pause mode (no gimbal lock)
+const trackball = new TrackballControls(camera, canvas);
+trackball.rotateSpeed = 3.0;
+trackball.zoomSpeed = 1.2;
+trackball.panSpeed = 0.8;
+trackball.noZoom = false;
+trackball.noPan = true;
+trackball.staticMoving = false;
+trackball.dynamicDampingFactor = 0.1;
+trackball.target.set(0, 0, 0);
+trackball.enabled = false;
 
 let paused = false;
 
@@ -114,7 +128,11 @@ function animate(): void {
 
     updateCamera();
   }
-  controls.update();
+  if (paused) {
+    trackball.update();
+  } else {
+    controls.update();
+  }
   renderer.render(scene, camera);
 }
 
@@ -182,7 +200,10 @@ panel.appendChild(actLabel);
 
 const pauseBtn = makeBtn("⏸️ Pause", () => {
   paused = !paused;
-  controls.enabled = paused;
+  trackball.enabled = paused;
+  if (paused) {
+    trackball.target.set(0, 0, 0);
+  }
   pauseBtn.textContent = paused ? "▶️ Resume" : "⏸️ Pause";
 });
 panel.appendChild(pauseBtn);
