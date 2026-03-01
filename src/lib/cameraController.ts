@@ -68,9 +68,12 @@ export class CameraController {
   private updateHood(carPos: THREE.Vector3, carQuat: THREE.Quaternion): void {
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(carQuat);
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(carQuat);
-    const camPos = carPos.clone().add(up.clone().multiplyScalar(0.15));
-    this.camera.position.lerp(camPos, 0.08);
-    const lookTarget = this.camera.position.clone().add(forward);
+    // Position above and slightly ahead of the car
+    const camPos = carPos.clone()
+      .add(up.clone().multiplyScalar(0.35))
+      .add(forward.clone().multiplyScalar(0.15));
+    this.camera.position.lerp(camPos, 0.12);
+    const lookTarget = this.camera.position.clone().add(forward.clone().multiplyScalar(2));
     this.camera.lookAt(lookTarget);
   }
 }

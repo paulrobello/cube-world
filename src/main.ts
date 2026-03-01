@@ -243,6 +243,7 @@ function animate(): void {
   // Camera
   if (!paused) {
     cameraCtrl.update(dt, carPos, car.mesh.quaternion, cameraDistance);
+    car.mesh.visible = cameraCtrl.mode !== "hood";
     controls.target.set(0, 0, 0);
     controls.update();
   } else {

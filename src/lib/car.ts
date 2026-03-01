@@ -195,6 +195,8 @@ export class Car {
       targetPos = currPos.clone().lerp(nextPos, this.progress);
     } else {
       const r = currPos.length();
+      // Inflate radius so the slerp arc doesn't cut through the cube edge
+      const rInflated = r / Math.cos(Math.PI / 4); // compensate for corner dip
       const a = currPos.clone().normalize();
       const b = nextPos.clone().normalize();
       const omega = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
@@ -203,7 +205,7 @@ export class Car {
         targetPos = a
           .multiplyScalar(Math.sin((1 - this.progress) * omega) / sinO)
           .add(b.clone().multiplyScalar(Math.sin(this.progress * omega) / sinO))
-          .multiplyScalar(r);
+          .multiplyScalar(rInflated);
       } else {
         targetPos = currPos.clone().lerp(nextPos, this.progress);
       }
