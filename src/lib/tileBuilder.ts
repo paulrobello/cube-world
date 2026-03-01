@@ -43,6 +43,7 @@ function createBasePlane(color: number): THREE.Mesh {
   const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = -0.005; // Slight offset to prevent z-fighting with objects on top
   return mesh;
 }
 
@@ -55,7 +56,7 @@ function createRoadStraight(): THREE.Group {
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const line = new THREE.Mesh(lineGeo, lineMat);
   line.rotation.x = -Math.PI / 2;
-  line.position.y = 0.005;
+  line.position.y = 0.01;
   g.add(line);
   // White edge lines
   for (const x of [-0.4, 0.4]) {
@@ -104,7 +105,7 @@ function createRoadCross(): THREE.Group {
     const line = new THREE.Mesh(lineGeo, lineMat);
     line.rotation.x = -Math.PI / 2;
     line.rotation.z = rot;
-    line.position.y = 0.005;
+    line.position.y = 0.01;
     g.add(line);
   }
   return g;
@@ -118,7 +119,7 @@ function createRoadTee(): THREE.Group {
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const line = new THREE.Mesh(lineGeo, lineMat);
   line.rotation.x = -Math.PI / 2;
-  line.position.y = 0.005;
+  line.position.y = 0.01;
   g.add(line);
   // Branch
   const branchGeo = new THREE.PlaneGeometry(0.4, 0.04);
