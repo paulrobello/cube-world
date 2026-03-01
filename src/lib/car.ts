@@ -32,8 +32,8 @@ export class Car {
   private pauseTimer = 0;
 
   constructor() {
-    this.headlightL = new THREE.PointLight(0xffffcc, 0, 2, 2);
-    this.headlightR = new THREE.PointLight(0xffffcc, 0, 2, 2);
+    this.headlightL = new THREE.PointLight(0xffffcc, 0, 3, 3);
+    this.headlightR = new THREE.PointLight(0xffffcc, 0, 3, 3);
     this.tailLightMatL = new THREE.MeshBasicMaterial({ color: 0x330000 });
     this.tailLightMatR = new THREE.MeshBasicMaterial({ color: 0x330000 });
     this.headlightMeshMatL = new THREE.MeshBasicMaterial({ color: 0xffffcc });
@@ -129,7 +129,7 @@ export class Car {
   updateNightLights(dayFactor: number): void {
     const nightIntensity = 1 - dayFactor;
     // Headlights
-    const hlPower = nightIntensity * 1.5;
+    const hlPower = nightIntensity * 0.4;
     this.headlightL.intensity = hlPower;
     this.headlightR.intensity = hlPower;
     const hlColor = new THREE.Color(0x444444).lerp(new THREE.Color(0xffffcc), nightIntensity);
