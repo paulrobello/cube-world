@@ -20,13 +20,14 @@ export class AirFreshener {
   constructor() {
     this.group = new THREE.Group();
     this.group.visible = false;
+    this.group.renderOrder = 999;
     this.buildTree();
   }
 
   private buildTree(): void {
     // String
     const stringGeo = new THREE.CylinderGeometry(0.002, 0.002, 0.08, 4);
-    const stringMat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+    const stringMat = new THREE.MeshBasicMaterial({ color: 0x555555, depthTest: false });
     const string = new THREE.Mesh(stringGeo, stringMat);
     string.position.y = -0.04;
     this.group.add(string);
@@ -42,6 +43,7 @@ export class AirFreshener {
     const treeMat = new THREE.MeshBasicMaterial({
       color: 0x2d8c3c,
       side: THREE.DoubleSide,
+      depthTest: false,
     });
     const tree = new THREE.Mesh(treeGeo, treeMat);
     tree.position.y = -0.105;
@@ -52,6 +54,7 @@ export class AirFreshener {
     const trunkMat = new THREE.MeshBasicMaterial({
       color: 0x6b4226,
       side: THREE.DoubleSide,
+      depthTest: false,
     });
     const trunk = new THREE.Mesh(trunkGeo, trunkMat);
     trunk.position.y = -0.06;
@@ -86,9 +89,9 @@ export class AirFreshener {
   /** Attach to camera for hood cam */
   attachToCamera(camera: THREE.Camera): void {
     camera.add(this.group);
-    // Position: hanging from top of view, close to camera
-    this.group.position.set(0.02, 0.04, -0.15);
-    this.group.scale.setScalar(0.6);
+    // Position: hanging from top-right of view, past near clip plane
+    this.group.position.set(0.06, 0.05, -0.3);
+    this.group.scale.setScalar(1.5);
     this.group.visible = true;
   }
 
