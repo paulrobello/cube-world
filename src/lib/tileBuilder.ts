@@ -362,6 +362,32 @@ function createRoadTee(): THREE.Group {
   seStub.position.set(0.42, 0.03, 0.42);
   g.add(seStub);
 
+  // White stop line across the branch entrance
+  const stopLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.35, 0.06),
+    whiteLineMat
+  );
+  stopLine.rotation.x = -Math.PI / 2;
+  stopLine.position.set(0.15, 0.004, 0);
+  g.add(stopLine);
+
+  // White stop lines on the through road (N and S approaches)
+  const stopLineN = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.06, 0.35),
+    whiteLineMat
+  );
+  stopLineN.rotation.x = -Math.PI / 2;
+  stopLineN.position.set(0, 0.004, -0.35);
+  g.add(stopLineN);
+
+  const stopLineS = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.06, 0.35),
+    whiteLineMat
+  );
+  stopLineS.rotation.x = -Math.PI / 2;
+  stopLineS.position.set(0, 0.004, 0.35);
+  g.add(stopLineS);
+
   return g;
 }
 
