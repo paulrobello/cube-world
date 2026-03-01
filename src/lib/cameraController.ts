@@ -69,10 +69,11 @@ export class CameraController {
 
   attachHoodCam(carMesh: THREE.Object3D): void {
     carMesh.add(this.camera);
-    // Car's local +Z is forward. Camera default looks down -Z.
-    // So rotate 180° around Y to face +Z, then position above & behind.
-    this.camera.position.set(0, 0.4, -0.3);
-    this.camera.rotation.set(0, Math.PI, 0);
+    // Car faces +Z. Camera default looks -Z. Rotate 180° on Y to look +Z.
+    // Tilt down slightly (-0.15 rad ≈ -8°) to see road ahead, not sky.
+    this.camera.position.set(0, 0.35, -0.4);
+    this.camera.rotation.set(-0.15, Math.PI, 0);
+    this.camera.up.set(0, 1, 0);
     this._hoodParent = carMesh;
   }
 
