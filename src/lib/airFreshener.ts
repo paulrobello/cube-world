@@ -103,7 +103,7 @@ export class AirFreshener {
     camera.add(this.group);
     // In camera local space: X=right, Y=up, -Z=forward
     // Small dangling freshener, slightly right of center
-    this.group.position.set(0.005, 0.055, -0.12);
+    this.group.position.set(0.005, 0.069, -0.12);
     this.group.scale.setScalar(0.24);
     this.group.visible = true;
   }
