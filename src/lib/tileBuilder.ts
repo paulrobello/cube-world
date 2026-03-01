@@ -172,10 +172,11 @@ function createRoadTurn(): THREE.Group {
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
 
   // Outer curbs — the two closed edges (+Z south, -X west)
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.84, 0.06, 0.08), curbMat);
+  // Full-length outer curbs that meet at the corner
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
   southCurb.position.set(0, 0.03, 0.42);
   g.add(southCurb);
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE * 0.84), curbMat);
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
 
