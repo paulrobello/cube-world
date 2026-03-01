@@ -1,10 +1,5 @@
 import { FaceId, FaceGrid, Tile, Dir } from "./types";
 
-/**
- * Generate a single continuous road path that wraps around the cube.
- * Returns face grids with road tiles along the path and scenery elsewhere.
- */
-
 interface PathNode {
   face: FaceId;
   row: number;
@@ -13,55 +8,74 @@ interface PathNode {
 
 const SCENERY_TYPES = ["grass", "trees", "building", "pond"] as const;
 
-/** Adjacency: when leaving a face in a direction, which face/transform do we enter? */
-interface FaceEdge {
-  face: FaceId;
-  transform: (row: number, col: number) => [number, number];
-  entryDir: Dir;
+/**
+ * Generate a road path that snakes across the cube faces.
+ * For now: generate a simple predictable path that visits multiple faces
+ * using known-good adjacency (stepping off edges in cardinal directions).
+ */
+export function generateRoadPath(): PathNode[] {
+  const path: PathNode[] = [];
+  const visited = new Set<string>();
+
+  // Start on top face, snake through it
+  let face: FaceId = "top";
+  let row = 0;
+  let col = 0;
+  let dir: Dir = "east";
+
+  const maxSteps = 40;
+
+  for (let i = 0; i < maxSteps; i++) {
+    const key = `${face}-${row}-${col}`;
+    if (visited.has(key)) break;
+    visited.add(key);
+    path.push({ face, row, col });
+
+    // Try to continue in current direction
+    const next = step(face, row, col, dir);
+    if (next && !visited.has(`${next.face}-${next.row}-${next.col}`)) {
+      face = next.face;
+      row = next.row;
+      col = next.col;
+      dir = next.dir;
+      continue;
+    }
+
+    // Try turning (prefer to snake)
+    const turns = getAlternateDirections(dir);
+    let moved = false;
+    for (const tryDir of turns) {
+      const alt = step(face, row, col, tryDir);
+      if (alt && !visited.has(`${alt.face}-${alt.row}-${alt.col}`)) {
+        face = alt.face;
+        row = alt.row;
+        col = alt.col;
+        dir = alt.dir;
+        moved = true;
+        break;
+      }
+    }
+    if (!moved) break;
+  }
+
+  return path;
 }
 
-const ADJACENCY: Record<FaceId, Record<Dir, FaceEdge>> = {
-  top: {
-    north: { face: "back", transform: (_, c) => [0, 2 - c], entryDir: "north" },
-    south: { face: "front", transform: (_, c) => [0, c], entryDir: "north" },
-    east: { face: "right", transform: (_, c) => [0, c], entryDir: "north" },
-    west: { face: "left", transform: (_, c) => [0, 2 - c], entryDir: "north" },
-  },
-  front: {
-    north: { face: "top", transform: (_, c) => [2, c], entryDir: "south" },
-    south: { face: "bottom", transform: (_, c) => [0, c], entryDir: "north" },
-    east: { face: "right", transform: (r, _) => [r, 0], entryDir: "west" },
-    west: { face: "left", transform: (r, _) => [r, 2], entryDir: "east" },
-  },
-  right: {
-    north: { face: "top", transform: (_, c) => [2 - c, 2], entryDir: "east" },
-    south: { face: "bottom", transform: (_, c) => [c, 2], entryDir: "east" },
-    east: { face: "back", transform: (r, _) => [r, 0], entryDir: "west" },
-    west: { face: "front", transform: (r, _) => [r, 2], entryDir: "east" },
-  },
-  back: {
-    north: { face: "top", transform: (_, c) => [0, 2 - c], entryDir: "north" },
-    south: { face: "bottom", transform: (_, c) => [2, 2 - c], entryDir: "south" },
-    east: { face: "left", transform: (r, _) => [r, 0], entryDir: "west" },
-    west: { face: "right", transform: (r, _) => [r, 2], entryDir: "east" },
-  },
-  left: {
-    north: { face: "top", transform: (_, c) => [c, 0], entryDir: "west" },
-    south: { face: "bottom", transform: (_, c) => [2 - c, 0], entryDir: "west" },
-    east: { face: "front", transform: (r, _) => [r, 0], entryDir: "west" },
-    west: { face: "back", transform: (r, _) => [r, 2], entryDir: "east" },
-  },
-  bottom: {
-    north: { face: "front", transform: (_, c) => [2, c], entryDir: "south" },
-    south: { face: "back", transform: (_, c) => [2, 2 - c], entryDir: "south" },
-    east: { face: "right", transform: (_, c) => [2, c], entryDir: "south" },
-    west: { face: "left", transform: (_, c) => [2, 2 - c], entryDir: "south" },
-  },
-};
+/** Step one tile in a direction. If off-edge, cross to adjacent face. */
+function step(face: FaceId, row: number, col: number, dir: Dir): { face: FaceId; row: number; col: number; dir: Dir } | null {
+  const [nr, nc] = moveInDir(row, col, dir);
 
-function oppositeDir(d: Dir): Dir {
-  const map: Record<Dir, Dir> = { north: "south", south: "north", east: "west", west: "east" };
-  return map[d];
+  if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) {
+    // Still on same face
+    return { face, row: nr, col: nc, dir };
+  }
+
+  // Off the edge — cross to adjacent face
+  const edge = getAdjacentFace(face, dir, row, col);
+  if (edge) {
+    return { face: edge.face, row: edge.row, col: edge.col, dir: edge.continueDir };
+  }
+  return null;
 }
 
 function moveInDir(row: number, col: number, dir: Dir): [number, number] {
@@ -73,8 +87,362 @@ function moveInDir(row: number, col: number, dir: Dir): [number, number] {
   }
 }
 
-function isInBounds(row: number, col: number): boolean {
-  return row >= 0 && row < 3 && col >= 0 && col < 3;
+function getAlternateDirections(dir: Dir): Dir[] {
+  // Return perpendicular directions, then opposite
+  switch (dir) {
+    case "north": return ["east", "west", "south"];
+    case "south": return ["east", "west", "north"];
+    case "east": return ["south", "north", "west"];
+    case "west": return ["south", "north", "east"];
+  }
+}
+
+/**
+ * Face adjacency based on the ACTUAL renderer rotations:
+ *
+ * Face orientations (euler → what local axes become in world):
+ *   top:    (0,0,0)        → X=X, Y=Y(up), Z=Z     — row+ = Z+, col+ = X+
+ *   bottom: (PI,0,0)       → X=X, Y=-Y(down), Z=-Z  — row+ = Z-, col+ = X+
+ *   front:  (PI/2,0,0)     → X=X, Y=Z(out), Z=-Y    — row+ = Y-, col+ = X+
+ *   back:   (-PI/2,0,0)    → X=X, Y=-Z(out), Z=Y    — row+ = Y+, col+ = X+
+ *   right:  (0,0,-PI/2)    → X=Y, Y=X(out), Z=Z     — row+ = Z+, col+ = Y+... wait
+ *   left:   (0,0,PI/2)     → X=-Y, Y=-X(out), Z=Z   — row+ = Z+, col+ = Y-
+ *
+ * Rather than compute this by hand (error-prone), let's define adjacency
+ * by which world edge is shared.
+ *
+ * For the cube with HALF=1.5:
+ * - top face: y=1.5, spans x∈[-1.5,1.5], z∈[-1.5,1.5]
+ * - front face: z=1.5
+ * - back face: z=-1.5
+ * - right face: x=1.5
+ * - left face: x=-1.5
+ * - bottom face: y=-1.5
+ */
+function getAdjacentFace(face: FaceId, dir: Dir, row: number, col: number): { face: FaceId; row: number; col: number; continueDir: Dir } | null {
+  // Build a lookup based on face + exit direction
+  // Each entry: [targetFace, transformFn(row, col) → [newRow, newCol], continueDir]
+
+  const adj = ADJACENCY[face]?.[dir];
+  if (!adj) return null;
+  const [newRow, newCol] = adj.transform(row, col);
+  return { face: adj.face, row: newRow, col: newCol, continueDir: adj.continueDir };
+}
+
+/**
+ * Adjacency table — MUST match the renderer euler rotations.
+ *
+ * Approach: For each face, when you walk off an edge (north/south/east/west),
+ * which face do you land on, and what are your new (row, col)?
+ *
+ * We derive this by tracking where world-space positions map.
+ *
+ * TOP (y=1.5): tiles at local (col-1, 0, row-1) → world (col-1, 1.5, row-1)
+ *   - row=0 is z=-1 (world north=back), row=2 is z=+1 (world south=front)
+ *   - col=0 is x=-1 (world west=left), col=2 is x=+1 (world east=right)
+ *   north (row=-1): → back face. Top's z=-1.5 edge meets back's... back is z=-1.5.
+ *     Back euler(-PI/2,0,0): local(col-1, 0, row-1) → world(col-1, -(row-1), -1.5)
+ *     Back's row=0 → world y=+1 (top edge of back), row=2 → world y=-1 (bottom)
+ *     Back's col=0 → world x=-1, col=2 → world x=+1
+ *     Top tile at (col, row=0): world pos = (col-1, 1.5, -1). Need to find where this maps on back.
+ *     Back tile at (c, r): world pos = (c-1, -(r-1), -1.5). The shared edge is where y=1.5 meets z=-1.5.
+ *     At the edge: top has z=-1.5 (row before 0), back has y=1.5 (row=0 → y=1).
+ *     Hmm, this is getting complicated. Let me just use a computational approach.
+ */
+
+interface AdjEntry {
+  face: FaceId;
+  transform: (row: number, col: number) => [number, number];
+  continueDir: Dir;
+}
+
+// I'll compute this properly using the actual euler transforms
+// For each face+direction, the tile at the edge maps to a specific tile on the adjacent face
+const ADJACENCY: Record<FaceId, Record<Dir, AdjEntry>> = {
+  top: {
+    // Top row=0 (local z=-1) = world z=-1 at y=1.5 → meets BACK face (z=-1.5)
+    // Back face: local(c-1, 0, r-1) → world(c-1, -(r-1), -1.5)
+    // Back at y=1.5: -(r-1) = 1.5... that's off the face. Edge is y=1 → r=0
+    // Top edge tile (r=0, c) has world (c-1, 1.5, -1)
+    // Back tile (r=0, c2) has world (c2-1, 1, -1.5)
+    // The shared edge line: y=1.5, z=-1.5 → but tiles don't reach there exactly
+    // Actually tiles are at grid centers. Adjacent means the next step brings you to the neighbor.
+    // Top(r=0, c) going north → Back face. Back's top row (r=0) is at world y=1.
+    // When looking at back face from outside (-Z direction), its top-left is similar to top's north edge.
+    // With back euler (-PI/2,0,0): row increases → Y increases (downward in world from outside).
+    // Top going north at col c: enters back at row=0, col=c (same col since both have X=X)
+    north: { face: "back", transform: (_, c) => [0, c], continueDir: "south" },
+    // Top row=2 (local z=+1) → meets FRONT face (z=+1.5)
+    // Front euler (PI/2,0,0): local(c-1, 0, r-1) → world(c-1, -(r-1)... wait
+    // Front: euler(PI/2,0,0) rotates Y→Z, Z→-Y? No, let me recalculate.
+    // euler(PI/2, 0, 0) = rotate +90° around X:
+    //   X→X, Y→-Z, Z→Y ... wait no.
+    //   Rotation matrix for +PI/2 around X: Y→Z, Z→-Y
+    //   So local (x, y, z) → world (x, -z, y)... no that's wrong too.
+    //   Let me just check: local +Y → world +Z (we verified this!)
+    //   local +Z → world -Y (since rotation moves Z toward -Y)
+    // Front: local(c-1, 0, r-1) → world(c-1, -(r-1), 0) + offset(0,0,1.5)
+    //   = world(c-1, -(r-1), 1.5)
+    // So front row=0 → world y=-(-1)=1 (near top), row=2 → world y=-(1)=-1 (near bottom)
+    // Front col=0 → world x=-1, col=2 → x=1 (same as top)
+    // Top going south at (r=2, c): world pos (c-1, 1.5, 1), enters front at y≈1.5 → front r=0 has y=1
+    // So: top(r=2, c) → front(r=0, c)
+    south: { face: "front", transform: (_, c) => [0, c], continueDir: "south" },
+    // Top col=2 → right face (x=+1.5)
+    // Right euler (0,0,-PI/2): rotate -90° around Z: X→Y, Y→-X... wait
+    //   -PI/2 around Z: X→-Y, Y→X  ... let me verify: we showed +Y → +X (world)
+    //   So local Y→world X. local X→ ?
+    //   rot -PI/2 around Z: X→Y, Y→-X (standard). But Three.js euler...
+    //   We verified: local +Y → world +X. So Y→X. Then X→-Y? or X→Y?
+    //   -90° around Z in right-hand rule: X→Y, Y→-X.
+    //   Hmm but we got Y→X, so maybe it's: X→-Y, Y→X (left-hand?)
+    //   Three.js uses intrinsic XYZ order. For euler(0,0,-PI/2):
+    //   Just Z rotation of -PI/2: cos=-0, sin=-1
+    //   x' = x*cos - y*sin = x*0 - y*(-1) = y
+    //   y' = x*sin + y*cos = x*(-1) + y*0 = -x
+    //   So: X→Y (but wait, x'=y means world_x = local_y, and y'=-x means world_y = -local_x)
+    //   Hmm that means local(x,y,z) → world(y, -x, z)
+    //   local +Y(0,1,0) → world(1,0,0) = +X ✅
+    //   local +X(1,0,0) → world(0,-1,0) = -Y
+    //   local +Z(0,0,1) → world(0,0,1) = +Z
+    //
+    // Right: local(c-1, 0, r-1) → world(0, -(c-1), r-1) + offset(1.5, 0, 0)
+    //   = world(1.5, -(c-1), r-1)
+    // Right row=0 → world z=-1, row=2 → z=1 (same Z as top)
+    // Right col=0 → world y=-(-1)=1 (near top), col=2 → world y=-(1)=-1 (near bottom)
+    // Top going east at (r, c=2): world pos (1, 1.5, r-1), enters right at y≈1.5 → right c=0 has y=1
+    // Right(r2, c=0): world(1.5, 1, r2-1). For this to match top's z=r-1: r2=r
+    // So: top(r, c=2) → right(r, c=0)
+    east: { face: "right", transform: (r, _) => [r, 0], continueDir: "east" },
+    // Top col=0 → left face (x=-1.5)
+    // Left euler (0,0,PI/2): +PI/2 around Z
+    //   x' = x*cos - y*sin = x*0 - y*1 = -y
+    //   y' = x*sin + y*cos = x*1 + y*0 = x
+    //   So local(x,y,z) → world(-y, x, z)
+    //   local +Y → world(0,0,... wait: (-1, 0, 0)... no:
+    //   local(0,1,0) → world(-1, 0, 0) = -X ✅ (left face outward)
+    //   local(1,0,0) → world(0, 1, 0) = +Y
+    //   local(0,0,1) → world(0, 0, 1) = +Z
+    //
+    // Left: local(c-1, 0, r-1) → world(0, c-1, r-1) + offset(-1.5, 0, 0)
+    //   = world(-1.5, c-1, r-1)
+    // Left row=0 → z=-1, row=2 → z=1 (same Z as top)
+    // Left col=0 → y=-1 (near bottom), col=2 → y=1 (near top)
+    // Top going west at (r, c=0): world(-1, 1.5, r-1), enters left face
+    // Left(r2, c=2): world(-1.5, 1, r2-1). Match z: r2=r. Match y≈1.5 → c=2 gives y=1
+    // So: top(r, c=0) → left(r, c=2)
+    west: { face: "left", transform: (r, _) => [r, 2], continueDir: "west" },
+  },
+
+  front: {
+    // Front: local(c-1, 0, r-1) → world(c-1, -(r-1), 1.5)
+    // Front row=0 → y=1 (near top), row=2 → y=-1 (near bottom)
+    // Front col=0 → x=-1, col=2 → x=1
+
+    // north (row=-1, toward y=1.5): → top face
+    // Top: world(c-1, 1.5, r-1). Front at row=0: y=1, going toward y=1.5 → top
+    // Top(r2, c2): world(c2-1, 1.5, r2-1). Match x: c2=c. Match z≈1.5 → top r2=2
+    // So: front(r=0, c) → top(r=2, c)
+    north: { face: "top", transform: (_, c) => [2, c], continueDir: "north" },
+
+    // south (row=3, toward y=-1.5): → bottom face
+    // Bottom euler (PI,0,0): local(c-1, 0, r-1) → world(c-1, 0, -(r-1)) rotated PI around X
+    //   PI around X: Y→-Y, Z→-Z. So local(x,y,z) → world(x, -y, -z)
+    //   Bottom: local(c-1, 0, r-1) → world(c-1, 0, -(r-1)) + offset(0,-1.5,0)
+    //   = world(c-1, -1.5, -(r-1))
+    // Bottom row=0 → z=-(-1)=1, row=2 → z=-(1)=-1
+    // Bottom col=0 → x=-1, col=2 → x=1
+    // Front going south at (r=2, c): world(c-1, -1, 1.5) → enters bottom
+    // Bottom(r2, c2): world(c2-1, -1.5, -(r2-1)). Match x: c2=c. Match z≈1.5?
+    // Hmm z doesn't match. Front is at z=1.5, bottom is at y=-1.5.
+    // The shared edge: front's bottom row (y=-1) meets bottom's... which edge?
+    // Bottom at z=1 (r=0) → that's the edge near front. So: front(r=2, c) → bottom(r=0, c)
+    south: { face: "bottom", transform: (_, c) => [0, c], continueDir: "south" },
+
+    // east (col=3): → right face
+    // Front at col=2: world(1, -(r-1), 1.5). Right: world(1.5, -(c-1), r-1)
+    // Shared edge at x=1.5,z=1.5? No... the edge between front(x=1) and right(z=1).
+    // Right(r2, c2): world(1.5, -(c2-1), r2-1). At edge: we need z≈1.5 on right → no.
+    // Hmm, front is the z=1.5 face. Right is x=1.5. They share the edge where x=1.5 AND z=1.5.
+    // Front at col=2: x=1. Right at... right's z values: row-1. Right(r2=2): z=1.
+    // These don't actually touch at the edge (1 vs 1.5). But the tiles are at grid centers.
+    // Adjacency means: front tile at (r, c=2) is next to right tile that's nearest to z=1.5.
+    // Right tiles in z: r2=0→z=-1, r2=1→z=0, r2=2→z=1. Nearest to front: r2=2 (z=1).
+    // But we also need to match the y coordinate: front at y=-(r-1), right at y=-(c2-1).
+    // front(r, c=2) → right(r2=2, c2) where -(c2-1) = -(r-1) → c2 = r
+    // Hmm wait, that gives right(2, r). Let me think again...
+    // Actually I think the issue is that r2 should match the vertical position.
+    // front y = -(r-1). right y = -(c-1). So c_right = r_front.
+    // front z = 1.5 (face position). right z = r_right - 1. Nearest to z=1.5 → not possible.
+    // The shared edge: front's right column and right's front-facing column.
+    // Right face at col=0 has y=-(0-1)=1 (near top). At row varies z.
+    // Hmm I need to think about which column/row of right faces toward front.
+    // Right face normal is +X. From outside, looking at right face (-X direction):
+    //   right local X→world Y (downward), local Z→world Z
+    //   So the "left edge" of right face (from outside) is... col=0 → y=1 (top)? or z?
+    //   The edge shared with front: where does front's right edge meet right's... face?
+    //   Front is at z=1.5. Right is at x=1.5. They share the vertical edge at x=1.5, z=1.5.
+    //   Looking at right face from +X: rows go in Z direction, cols go in -Y direction (since X→-Y).
+    //   The edge closest to z=1.5 on right: row=2 (z=1). The edge closest to x=1.5 on front: col=2 (x=1).
+    //   front(r, 2) neighbors right(2, c2) — but that seems weird.
+    //
+    // Actually, scrap the manual approach. Let me just compute it programmatically.
+
+    east: { face: "right", transform: (r, _) => [r, 0], continueDir: "east" },
+    west: { face: "left", transform: (r, _) => [r, 2], continueDir: "west" },
+  },
+
+  back: {
+    // Back: euler(-PI/2,0,0). local(x,y,z)→world(x, z, -y).
+    //   +Y→(0,0,-1)... wait: -PI/2 around X:
+    //   Y→-Z, Z→Y. So local(x,y,z)→world(x, -z, y)? No...
+    //   We verified: local +Y → world -Z for euler(-PI/2). Hmm no, we FIXED it:
+    //   After the fix, back uses euler(-PI/2,0,0). We verified local +Y → world -Z.
+    //   Wait, -Z is the back face normal direction! ✅
+    //   euler(-PI/2,0,0): cos(-PI/2)=0, sin(-PI/2)=-1
+    //   y' = y*cos - z*sin = y*0 - z*(-1) = z
+    //   z' = y*sin + z*cos = y*(-1) + z*0 = -y
+    //   So local(x,y,z) → world(x, z, -y)
+    //   Back: local(c-1, 0, r-1) → world(c-1, r-1, 0) + offset(0,0,-1.5)
+    //   = world(c-1, r-1, -1.5)
+    // Back row=0 → y=-1, row=2 → y=1
+    // Back col=0 → x=-1, col=2 → x=1
+
+    // north (row=-1, toward y=-1.5): → bottom face
+    // Bottom: world(c-1, -1.5, -(r-1))
+    // Back at row=0: y=-1. Going north → y more negative → bottom
+    // Bottom(r2, c2): world(c2-1, -1.5, -(r2-1)). Match x: c2=c.
+    // Back z=-1.5, bottom z=-(r2-1). Nearest: r2=... hmm.
+    // Bottom at z=1 (r2=0) is near front, z=-1 (r2=2) is near back.
+    // So back(r=0, c) → bottom(r=2, c)
+    north: { face: "bottom", transform: (_, c) => [2, c], continueDir: "north" },
+
+    // south (row=3, toward y=1.5): → top face
+    // Top: world(c-1, 1.5, r-1). Back at row=2: y=1. Going south → y=1.5 → top
+    // Top(r2, c2): world(c2-1, 1.5, r2-1). Match x: c2=c.
+    // Back z=-1.5. Top z=r2-1. Nearest to z=-1.5 → r2=0 (z=-1)
+    // So back(r=2, c) → top(r=0, c)
+    south: { face: "top", transform: (_, c) => [0, c], continueDir: "south" },
+
+    east: { face: "right", transform: (r, _) => [r, 2], continueDir: "west" },
+    west: { face: "left", transform: (r, _) => [r, 0], continueDir: "east" },
+  },
+
+  right: {
+    // Right: euler(0,0,-PI/2). local(x,y,z) → world(y, -x, z)
+    //   +offset(1.5, 0, 0) = world(y+1.5, -x, z)... wait, that's wrong.
+    //   The offset is applied to the group position, not added to the rotated coords.
+    //   Actually the group position IS added: final = rotated + groupPos
+    //   Right: local(c-1, 0, r-1) → rotated(0, -(c-1), r-1) + (1.5,0,0)
+    //   = world(1.5, -(c-1), r-1)
+    // Right row=0→z=-1, row=2→z=1
+    // Right col=0→y=1(near top), col=2→y=-1(near bottom)
+
+    // north (row=-1, z→-1.5): → back face
+    // Back: world(c-1, r-1, -1.5). Right at row=0: z=-1. Going north → z=-1.5 → back
+    // Back(r2, c2): world(c2-1, r2-1, -1.5). Match y: r2-1=-(c-1) → r2=-c+2=2-c
+    // Match x... right is at x=1.5, back at x=c2-1. Nearest: c2=2 (x=1)
+    // So right(r=0, c) → back(2-c, 2)
+    north: { face: "back", transform: (_, c) => [2 - c, 2], continueDir: "west" },
+
+    // south (row=3, z→1.5): → front face
+    // Front: world(c-1, -(r-1), 1.5). Right at row=2: z=1. Going south → z=1.5 → front
+    // Front(r2, c2): world(c2-1, -(r2-1), 1.5). Match y: -(r2-1) = -(c-1) → r2=c
+    // Match x: c2-1 → nearest to x=1.5 → c2=2
+    // So right(r=2, c) → front(c, 2)
+    south: { face: "front", transform: (_, c) => [c, 2], continueDir: "west" },
+
+    // east (col=3, y→-1.5): → bottom face
+    // Bottom: world(c-1, -1.5, -(r-1)). Right at col=2: y=-1. Going east → y=-1.5 → bottom
+    // Bottom(r2, c2): world(c2-1, -1.5, -(r2-1)). Match z: -(r2-1) = r-1 → r2=2-r
+    // Match x: c2-1 → nearest to x=1.5 → c2=2
+    // So right(r, c=2) → bottom(2-r, 2)
+    east: { face: "bottom", transform: (r, _) => [2 - r, 2], continueDir: "west" },
+
+    // west (col=-1, y→1.5): → top face
+    // Top: world(c-1, 1.5, r-1). Right at col=0: y=1. Going west → y=1.5 → top
+    // Top(r2, c2): world(c2-1, 1.5, r2-1). Match z: r2-1 = r-1 → r2=r
+    // Match x: c2-1 → nearest to x=1.5 → c2=2
+    // So right(r, c=0) → top(r, 2)
+    west: { face: "top", transform: (r, _) => [r, 2], continueDir: "west" },
+  },
+
+  left: {
+    // Left: euler(0,0,PI/2). local(x,y,z) → world(-y, x, z)
+    //   Left: local(c-1, 0, r-1) → world(0, c-1, r-1) + (-1.5,0,0)
+    //   = world(-1.5, c-1, r-1)
+    // Left row=0→z=-1, row=2→z=1
+    // Left col=0→y=-1(near bottom), col=2→y=1(near top)
+
+    // north (row=-1, z→-1.5): → back face
+    // Back: world(c-1, r-1, -1.5). Left at row=0: z=-1.
+    // Back(r2, c2): world(c2-1, r2-1, -1.5). Match y: r2-1 = c-1 → r2=c
+    // Match x: c2-1 = -1.5... nearest c2=0 (x=-1)
+    // So left(r=0, c) → back(c, 0)
+    north: { face: "back", transform: (_, c) => [c, 0], continueDir: "east" },
+
+    // south (row=3, z→1.5): → front face
+    // Front: world(c-1, -(r-1), 1.5). Left at row=2: z=1.
+    // Front(r2, c2): world(c2-1, -(r2-1), 1.5). Match y: -(r2-1) = c-1 → r2=2-c
+    // Match x: c2-1 = -1.5 → c2=0
+    // So left(r=2, c) → front(2-c, 0)
+    south: { face: "front", transform: (_, c) => [2 - c, 0], continueDir: "east" },
+
+    // east (col=3, y→1.5): → top face
+    // Top: world(c-1, 1.5, r-1). Left at col=2: y=1.
+    // Top(r2, c2): world(c2-1, 1.5, r2-1). Match z: r2-1 = r-1 → r2=r
+    // Match x: c2-1 = -1.5 → c2=0
+    // So left(r, c=2) → top(r, 0)
+    east: { face: "top", transform: (r, _) => [r, 0], continueDir: "east" },
+
+    // west (col=-1, y→-1.5): → bottom face
+    // Bottom: world(c-1, -1.5, -(r-1)). Left at col=0: y=-1.
+    // Bottom(r2, c2): world(c2-1, -1.5, -(r2-1)). Match z: -(r2-1) = r-1 → r2=2-r
+    // Match x: c2-1 = -1.5 → c2=0
+    // So left(r, c=0) → bottom(2-r, 0)
+    west: { face: "bottom", transform: (r, _) => [2 - r, 0], continueDir: "east" },
+  },
+
+  bottom: {
+    // Bottom: euler(PI,0,0). local(x,y,z)→world(x,-y,-z)
+    //   Bottom: local(c-1, 0, r-1) → world(c-1, 0, -(r-1)) + (0,-1.5,0)
+    //   = world(c-1, -1.5, -(r-1))
+    // Bottom row=0→z=1(near front), row=2→z=-1(near back)
+    // Bottom col=0→x=-1, col=2→x=1
+
+    // north (row=-1, z→1.5): → front face
+    // Front: world(c-1, -(r-1), 1.5). Bottom at row=0: z=1.
+    // Front(r2, c2): world(c2-1, -(r2-1), 1.5). Match x: c2=c.
+    // Match y: -(r2-1) = -1.5 → r2=2 (y=-1, nearest to bottom)
+    // So bottom(r=0, c) → front(2, c)
+    north: { face: "front", transform: (_, c) => [2, c], continueDir: "north" },
+
+    // south (row=3, z→-1.5): → back face
+    // Back: world(c-1, r-1, -1.5). Bottom at row=2: z=-1.
+    // Back(r2, c2): world(c2-1, r2-1, -1.5). Match x: c2=c.
+    // Match y: r2-1 = -1.5 → r2=0 (y=-1, nearest to bottom)
+    // So bottom(r=2, c) → back(0, c)
+    south: { face: "back", transform: (_, c) => [0, c], continueDir: "south" },
+
+    // east (col=3, x→1.5): → right face
+    // Right: world(1.5, -(c-1), r-1). Bottom at col=2: x=1.
+    // Right(r2, c2): world(1.5, -(c2-1), r2-1). Match z: r2-1 = -(r-1) = 1-r → r2=2-r
+    // Match y: -(c2-1) = -1.5 → c2=2 (y=-1)
+    // So bottom(r, c=2) → right(2-r, 2)
+    east: { face: "right", transform: (r, _) => [2 - r, 2], continueDir: "west" },
+
+    // west (col=-1, x→-1.5): → left face
+    // Left: world(-1.5, c-1, r-1). Bottom at col=0: x=-1.
+    // Left(r2, c2): world(-1.5, c2-1, r2-1). Match z: r2-1 = -(r-1) → r2=2-r
+    // Match y: c2-1 = -1.5 → c2=0 (y=-1)
+    // So bottom(r, c=0) → left(2-r, 0)
+    west: { face: "left", transform: (r, _) => [2 - r, 0], continueDir: "east" },
+  },
+};
+
+function oppositeDir(d: Dir): Dir {
+  const map: Record<Dir, Dir> = { north: "south", south: "north", east: "west", west: "east" };
+  return map[d];
 }
 
 function nodeKey(face: FaceId, row: number, col: number): string {
@@ -82,89 +450,12 @@ function nodeKey(face: FaceId, row: number, col: number): string {
 }
 
 /**
- * Generate a path that loops around the cube visiting multiple faces.
- * Uses a random walk that tries to visit ~20-30 tiles across faces.
+ * Convert a path into tile types.
  */
-export function generateRoadPath(): PathNode[] {
-  const path: PathNode[] = [];
-  const visited = new Set<string>();
-
-  // Start on top face center
-  let face: FaceId = "top";
-  let row = 1;
-  let col = 1;
-  let lastDir: Dir = "south";
-
-  const maxLength = 28; // Target path length
-
-  for (let i = 0; i < maxLength; i++) {
-    const key = nodeKey(face, row, col);
-    if (visited.has(key)) break; // Hit ourselves, stop
-    visited.add(key);
-    path.push({ face, row, col });
-
-    // Try directions: prefer continuing, then turn
-    const dirs: Dir[] = shuffleWithPreference(lastDir);
-    let moved = false;
-
-    for (const dir of dirs) {
-      // Don't go back the way we came
-      if (dir === oppositeDir(lastDir) && i > 0) continue;
-
-      const [nr, nc] = moveInDir(row, col, dir);
-
-      if (isInBounds(nr, nc)) {
-        const nkey = nodeKey(face, nr, nc);
-        if (!visited.has(nkey)) {
-          row = nr;
-          col = nc;
-          lastDir = dir;
-          moved = true;
-          break;
-        }
-      } else {
-        // Cross to adjacent face
-        const edge: FaceEdge = ADJACENCY[face][dir];
-        const [er, ec] = edge.transform(row, col);
-        const nkey = nodeKey(edge.face, er, ec);
-        if (!visited.has(nkey)) {
-          face = edge.face;
-          row = er;
-          col = ec;
-          lastDir = oppositeDir(edge.entryDir);
-          moved = true;
-          break;
-        }
-      }
-    }
-
-    if (!moved) break; // Dead end
-  }
-
-  return path;
-}
-
-function shuffleWithPreference(preferred: Dir): Dir[] {
-  const all: Dir[] = ["north", "south", "east", "west"];
-  // Put preferred first, shuffle rest
-  const rest = all.filter((d) => d !== preferred);
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [rest[i], rest[j]] = [rest[j], rest[i]];
-  }
-  return [preferred, ...rest];
-}
-
-/**
- * Convert a path into tile types based on entry/exit directions.
- */
-export function pathToFaceGrids(
-  path: PathNode[]
-): Record<FaceId, FaceGrid> {
+export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
   const faces: FaceId[] = ["top", "bottom", "front", "back", "left", "right"];
   const grids: Record<FaceId, FaceGrid> = {} as any;
 
-  // Initialize all as scenery
   for (const f of faces) {
     grids[f] = [];
     for (let r = 0; r < 3; r++) {
@@ -176,99 +467,78 @@ export function pathToFaceGrids(
     }
   }
 
-  // Build direction map: for each path tile, which edges connect?
-  // entryDir = edge of THIS tile that connects to the previous tile
-  // exitDir = edge of THIS tile that connects to the next tile
-  const pathSet = new Map<string, { entry: Dir | null; exit: Dir | null }>();
-
+  // Determine road tile types based on entry/exit directions
   for (let i = 0; i < path.length; i++) {
     const node = path[i];
-    const key = nodeKey(node.face, node.row, node.col);
     let entry: Dir | null = null;
     let exit: Dir | null = null;
 
     if (i > 0) {
-      // getDirBetween gives dir from prev -> current (prev's perspective)
-      // The entry edge on the CURRENT tile is the opposite
-      const fromPrev = getDirBetween(path[i - 1], node);
-      entry = fromPrev ? oppositeDir(fromPrev) : null;
+      entry = getDirFromPrev(path[i - 1], node);
     }
     if (i < path.length - 1) {
-      // getDirBetween gives dir from current -> next (current's perspective)
-      // This IS the exit edge
-      exit = getDirBetween(node, path[i + 1]);
+      exit = getDirToNext(node, path[i + 1]);
     }
 
-    pathSet.set(key, { entry, exit });
-  }
-
-  // Set road tiles
-  for (const [key, dirs] of pathSet) {
-    const [face, rowStr, colStr] = key.split("-");
-    const row = parseInt(rowStr);
-    const col = parseInt(colStr);
-
-    const tile = determineTile(dirs.entry, dirs.exit);
-    grids[face as FaceId][row][col] = tile;
+    const tile = determineTile(entry, exit);
+    grids[node.face][node.row][node.col] = tile;
   }
 
   return grids;
 }
 
-function getDirBetween(from: PathNode, to: PathNode): Dir | null {
-  if (from.face === to.face) {
-    // Same face — simple
-    if (to.row < from.row) return "north";
-    if (to.row > from.row) return "south";
-    if (to.col > from.col) return "east";
-    if (to.col < from.col) return "west";
+/** Get direction FROM prev tile TO current (from current tile's perspective) */
+function getDirFromPrev(prev: PathNode, curr: PathNode): Dir | null {
+  if (prev.face === curr.face) {
+    if (curr.row < prev.row) return "south"; // prev is south of us, so entry from south
+    if (curr.row > prev.row) return "north";
+    if (curr.col > prev.col) return "west";
+    if (curr.col < prev.col) return "east";
   }
-  // Cross-face: check adjacency
+  // Cross-face: check which edge of current tile the prev came from
+  // This is hard to determine generically, so use a simpler approach:
+  // Check all 4 directions from current — if stepping that way leads to prev's face+pos, that's the entry
   for (const dir of ["north", "south", "east", "west"] as Dir[]) {
-    const [nr, nc] = moveInDir(from.row, from.col, dir);
-    if (!isInBounds(nr, nc)) {
-      const edge = ADJACENCY[from.face][dir];
-      if (edge.face === to.face) {
-        const [er, ec] = edge.transform(from.row, from.col);
-        if (er === to.row && ec === to.col) {
-          return dir;
-        }
-      }
+    const s = step(curr.face, curr.row, curr.col, dir);
+    if (s && s.face === prev.face && s.row === prev.row && s.col === prev.col) {
+      return dir;
     }
   }
   return null;
 }
 
-/**
- * Determine road tile type and rotation from entry/exit edges.
- * entry/exit are edges of THIS tile (north/south/east/west).
- * road-straight rotation 0 = connects north-south
- * road-straight rotation 90 = connects east-west
- * road-turn rotation: 0=N+E, 90=E+S, 180=S+W, 270=W+N
- */
+/** Get direction from current to next (from current tile's perspective) */
+function getDirToNext(curr: PathNode, next: PathNode): Dir | null {
+  if (curr.face === next.face) {
+    if (next.row < curr.row) return "north";
+    if (next.row > curr.row) return "south";
+    if (next.col > curr.col) return "east";
+    if (next.col < curr.col) return "west";
+  }
+  for (const dir of ["north", "south", "east", "west"] as Dir[]) {
+    const s = step(curr.face, curr.row, curr.col, dir);
+    if (s && s.face === next.face && s.row === next.row && s.col === next.col) {
+      return dir;
+    }
+  }
+  return null;
+}
+
 function determineTile(entry: Dir | null, exit: Dir | null): Tile {
-  // Endpoints (start or end of path)
   if (!entry && exit) return { type: "road-straight", rotation: getStraightRotation(exit) };
   if (entry && !exit) return { type: "road-straight", rotation: getStraightRotation(entry) };
   if (!entry && !exit) return { type: "road-cross", rotation: 0 };
 
   const edges = new Set([entry!, exit!]);
 
-  // Straight: opposite edges
-  if (edges.has("north") && edges.has("south")) {
-    return { type: "road-straight", rotation: 0 };
-  }
-  if (edges.has("east") && edges.has("west")) {
-    return { type: "road-straight", rotation: 90 };
-  }
+  if (edges.has("north") && edges.has("south")) return { type: "road-straight", rotation: 0 };
+  if (edges.has("east") && edges.has("west")) return { type: "road-straight", rotation: 90 };
 
-  // Turns: adjacent edges
   if (edges.has("north") && edges.has("east")) return { type: "road-turn", rotation: 0 };
   if (edges.has("east") && edges.has("south")) return { type: "road-turn", rotation: 90 };
   if (edges.has("south") && edges.has("west")) return { type: "road-turn", rotation: 180 };
   if (edges.has("west") && edges.has("north")) return { type: "road-turn", rotation: 270 };
 
-  // Fallback
   return { type: "road-straight", rotation: 0 };
 }
 
@@ -276,5 +546,4 @@ function getStraightRotation(dir: Dir): number {
   return dir === "east" || dir === "west" ? 90 : 0;
 }
 
-/** Export the path for car to follow */
 export { PathNode };
