@@ -5,93 +5,88 @@ import * as THREE from "three";
  * Simple pendulum physics — swings with lateral acceleration (turns).
  */
 export class AirFreshener {
+  /** Attach this to the camera */
   group: THREE.Group;
-  private swing = 0; // current angle in radians
-  private swingVel = 0; // angular velocity
-  private lastTravelDir = new THREE.Vector3();
-  private lastFaceNormal = new THREE.Vector3();
+  /** Pivot point at the top — rotation applied here for swing */
+  private pivot: THREE.Group;
 
-  // Pendulum params
+  private swing = 0;
+  private swingVel = 0;
+  private lastTravelDir = new THREE.Vector3();
+
   private readonly gravity = 8;
-  private readonly damping = 0.92;
-  private readonly lateralScale = 12;
-  private readonly maxSwing = Math.PI / 4; // 45°
+  private readonly damping = 0.93;
+  private readonly lateralScale = 15;
+  private readonly maxSwing = Math.PI / 5;
 
   constructor() {
     this.group = new THREE.Group();
     this.group.visible = false;
     this.group.renderOrder = 999;
+
+    // Pivot at the attachment point (top of string)
+    this.pivot = new THREE.Group();
+    this.group.add(this.pivot);
+
     this.buildTree();
   }
 
   private buildTree(): void {
-    // String
-    const stringGeo = new THREE.CylinderGeometry(0.002, 0.002, 0.08, 4);
-    const stringMat = new THREE.MeshBasicMaterial({ color: 0x555555, depthTest: false });
-    const string = new THREE.Mesh(stringGeo, stringMat);
-    string.position.y = -0.04;
-    this.group.add(string);
-
-    // Pine tree shape — flat triangle
-    const treeShape = new THREE.Shape();
-    treeShape.moveTo(0, 0);
-    treeShape.lineTo(-0.025, -0.05);
-    treeShape.lineTo(0.025, -0.05);
-    treeShape.closePath();
-
-    const treeGeo = new THREE.ShapeGeometry(treeShape);
-    const treeMat = new THREE.MeshBasicMaterial({
-      color: 0x2d8c3c,
+    const mat = (color: number) => new THREE.MeshBasicMaterial({
+      color,
       side: THREE.DoubleSide,
       depthTest: false,
     });
-    const tree = new THREE.Mesh(treeGeo, treeMat);
-    tree.position.y = -0.105;
-    this.group.add(tree);
 
-    // Trunk — tiny rectangle
-    const trunkGeo = new THREE.PlaneGeometry(0.008, 0.012);
-    const trunkMat = new THREE.MeshBasicMaterial({
-      color: 0x6b4226,
-      side: THREE.DoubleSide,
-      depthTest: false,
-    });
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-    trunk.position.y = -0.06;
+    // String hanging down from pivot (0,0,0)
+    const stringGeo = new THREE.CylinderGeometry(0.001, 0.001, 0.04, 3);
+    const string = new THREE.Mesh(stringGeo, mat(0x444444));
+    string.position.y = -0.02; // center of string
+    this.pivot.add(string);
+
+    // Tree body — triangle hanging below string
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(-0.015, -0.03);
+    shape.lineTo(0.015, -0.03);
+    shape.closePath();
+    const tree = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(0x2d8c3c));
+    tree.position.y = -0.04; // top of tree at bottom of string
+    this.pivot.add(tree);
+
+    // Small trunk
+    const trunk = new THREE.Mesh(new THREE.PlaneGeometry(0.005, 0.008), mat(0x6b4226));
+    trunk.position.y = -0.035; // just above tree top
     tree.add(trunk);
   }
 
   update(dt: number, travelDir: THREE.Vector3, faceNormal: THREE.Vector3): void {
     if (!this.group.visible || dt <= 0) return;
 
-    // Compute lateral acceleration from change in travel direction
     if (this.lastTravelDir.lengthSq() > 0.01) {
-      // Cross product of old and new travel dir gives turn direction
       const cross = new THREE.Vector3().crossVectors(this.lastTravelDir, travelDir);
-      // Dot with face normal gives signed turn magnitude
       const turnAmount = cross.dot(faceNormal);
       this.swingVel += turnAmount * this.lateralScale;
     }
-
     this.lastTravelDir.copy(travelDir);
-    this.lastFaceNormal.copy(faceNormal);
 
-    // Pendulum physics
+    // Pendulum
     this.swingVel -= Math.sin(this.swing) * this.gravity * dt;
     this.swingVel *= this.damping;
     this.swing += this.swingVel * dt;
     this.swing = THREE.MathUtils.clamp(this.swing, -this.maxSwing, this.maxSwing);
 
-    // Apply rotation — swing around the Z axis (left/right from driver's perspective)
-    this.group.rotation.z = this.swing;
+    // Swing left/right in camera space (Z axis = into screen, X = right)
+    // Rotate pivot around Z for pendulum swing
+    this.pivot.rotation.z = this.swing;
   }
 
-  /** Attach to camera for hood cam */
   attachToCamera(camera: THREE.Camera): void {
     camera.add(this.group);
-    // Position: hanging from top-right of view, past near clip plane
-    this.group.position.set(0.06, 0.05, -0.3);
-    this.group.scale.setScalar(1.5);
+    // In camera local space: X=right, Y=up, -Z=forward
+    // Hang from upper-right area of windshield
+    this.group.position.set(0.04, 0.035, -0.2);
+    this.group.scale.setScalar(1);
     this.group.visible = true;
   }
 
