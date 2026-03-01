@@ -188,7 +188,7 @@ function createRoadTurn(): THREE.Group {
     const amid = (a0 + a1) / 2;
     const arcLen = innerR * Math.abs(a1 - a0) + 0.02;
     const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.06, arcLen),
+      new THREE.BoxGeometry(0.08, 0.06, arcLen),
       curbMat
     );
     curb.position.set(
