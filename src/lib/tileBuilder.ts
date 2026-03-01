@@ -291,32 +291,61 @@ function createRoadTurn(): THREE.Group {
 function createRoadCross(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555, true));
+  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  // Short dashed center lines in each direction
   for (const rot of [0, Math.PI / 2]) {
     const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
-    const line = new THREE.Mesh(lineGeo, lineMat);
+    const line = new THREE.Mesh(lineGeo, dividerMat);
     line.rotation.x = -Math.PI / 2;
     line.rotation.z = rot;
-    line.position.y = 0.01;
+    line.position.y = 0.008;
     g.add(line);
+  }
+  // Corner curb stubs — small L-shaped curbs at each corner
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  for (const [cx, cz] of [[-0.42, -0.42], [-0.42, 0.42], [0.42, -0.42], [0.42, 0.42]]) {
+    const stub = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.08), curbMat);
+    stub.position.set(cx, 0.03, cz);
+    g.add(stub);
   }
   return g;
 }
 
 function createRoadTee(): THREE.Group {
+  // Default orientation: straight along Z (N-S), branch to +X (E). Closed on -X (W).
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555, true));
+  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+
+  // Center line along Z (north-south)
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
-  const line = new THREE.Mesh(lineGeo, lineMat);
+  const line = new THREE.Mesh(lineGeo, dividerMat);
   line.rotation.x = -Math.PI / 2;
-  line.position.y = 0.01;
+  line.position.y = 0.008;
   g.add(line);
+
+  // Branch line to +X (east)
   const branchGeo = new THREE.PlaneGeometry(0.4, 0.04);
-  const branch = new THREE.Mesh(branchGeo, lineMat.clone());
+  const branch = new THREE.Mesh(branchGeo, dividerMat.clone());
   branch.rotation.x = -Math.PI / 2;
-  branch.position.set(0.2, 0.005, 0);
+  branch.position.set(0.2, 0.008, 0);
   g.add(branch);
+
+  // Curb on the closed side (-X / west) — full length
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
+  westCurb.position.set(-0.42, 0.03, 0);
+  g.add(westCurb);
+
+  // Corner stubs on the open sides
+  // NE and SE corners (where N-S road meets E branch)
+  const neStub = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.08), curbMat);
+  neStub.position.set(0.42, 0.03, -0.42);
+  g.add(neStub);
+  const seStub = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.08), curbMat);
+  seStub.position.set(0.42, 0.03, 0.42);
+  g.add(seStub);
+
   return g;
 }
 
