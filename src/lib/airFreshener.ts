@@ -92,9 +92,9 @@ export class AirFreshener {
   attachToCamera(camera: THREE.Camera): void {
     camera.add(this.group);
     // In camera local space: X=right, Y=up, -Z=forward
-    // Hang from upper-center-right of windshield
-    this.group.position.set(0.015, 0.02, -0.15);
-    this.group.scale.setScalar(0.4);
+    // Small dangling freshener, slightly right of center
+    this.group.position.set(0.005, 0.012, -0.12);
+    this.group.scale.setScalar(0.12);
     this.group.visible = true;
   }
 
