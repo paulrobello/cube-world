@@ -56,15 +56,15 @@ export class CubeRenderer {
           mesh.position.set((col - 1) * TILE_SIZE, 0, (row - 1) * TILE_SIZE);
           faceGroup.add(mesh);
 
-          // Debug: mark road tiles with a glowing marker
-          if (tile.type.startsWith("road")) {
-            const marker = new THREE.Mesh(
-              new THREE.SphereGeometry(0.06, 6, 6),
-              new THREE.MeshBasicMaterial({ color: 0x00ff00 })
-            );
-            marker.position.set((col - 1) * TILE_SIZE, 0.2, (row - 1) * TILE_SIZE);
-            faceGroup.add(marker);
-          }
+          // Debug: mark road tiles with a glowing marker (hidden)
+          // if (tile.type.startsWith("road")) {
+          //   const marker = new THREE.Mesh(
+          //     new THREE.SphereGeometry(0.06, 6, 6),
+          //     new THREE.MeshBasicMaterial({ color: 0x00ff00 })
+          //   );
+          //   marker.position.set((col - 1) * TILE_SIZE, 0.2, (row - 1) * TILE_SIZE);
+          //   faceGroup.add(marker);
+          // }
         }
       }
 
