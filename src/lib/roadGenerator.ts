@@ -512,7 +512,11 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     const center = grids[f][1][1];
     if (!center.type.startsWith("road-")) continue;
 
-    // Check which neighbors are straight roads (not turns — turns clash visually with intersections)
+    // Check neighbors — only allow intersections if no adjacent turns
+    const types = [grids[f][0][1].type, grids[f][2][1].type, grids[f][1][0].type, grids[f][1][2].type];
+    const hasTurn = types.some(t => t === "road-turn");
+    if (hasTurn) continue; // turns clash visually with intersections
+
     const isStraight = (t: string) => t === "road-straight";
     const hasNorth = isStraight(grids[f][0][1].type);
     const hasSouth = isStraight(grids[f][2][1].type);
@@ -520,7 +524,6 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     const hasEast = isStraight(grids[f][1][2].type);
     const roadCount = [hasNorth, hasSouth, hasWest, hasEast].filter(Boolean).length;
 
-    // Only upgrade if there are strictly more roads than the path provides (3+)
     if (roadCount >= 4) {
       grids[f][1][1] = { type: "road-cross", rotation: 0 };
     } else if (roadCount >= 3) {
