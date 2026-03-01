@@ -112,8 +112,10 @@ export class Car {
 
     this.mesh.position.copy(targetPos);
 
-    // Orientation: use face euler as base (exactly matches renderer)
-    const baseQuat = new THREE.Quaternion().setFromEuler(faceEuler);
+    // Orientation: align car's Y to face normal (car right-side-up on every face)
+    const baseQuat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0), faceNormal
+    );
 
     // Then yaw on the face plane to point in move direction
     const moveDir = nextPos.clone().sub(currPos);
