@@ -9,7 +9,7 @@ const HALF = 1.5; // half of 3 tiles
 export class Car {
   mesh: THREE.Group;
   // Current position on cube
-  face: FaceId = "front";
+  face: FaceId = "top";
   row = 1;
   col = 1;
   heading: Dir = "north";
@@ -248,7 +248,7 @@ export class Car {
 
   /** Reset car to starting position */
   reset(): void {
-    this.face = "front";
+    this.face = "top";
     this.row = 1;
     this.col = 1;
     this.heading = "north";
