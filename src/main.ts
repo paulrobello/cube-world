@@ -30,6 +30,9 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.target.set(0, 0, 0);
+controls.enabled = false; // disabled by default, enabled when paused
+
+let paused = false;
 
 // Lighting
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
@@ -88,27 +91,29 @@ function animate(): void {
   const dt = Math.min(clock.getDelta(), 0.1);
   const elapsed = clock.elapsedTime;
 
-  car.update(dt, cubeState);
+  if (!paused) {
+    car.update(dt, cubeState);
 
-  // Day/night cycle
-  environment.update(dt, elapsed, ambientLight, dirLight, fillLight);
-  const dayFactor = environment.dayFactor;
+    // Day/night cycle
+    environment.update(dt, elapsed, ambientLight, dirLight, fillLight);
+    const dayFactor = environment.dayFactor;
 
-  // Update tile night effects (windows, street lights, ponds)
-  updateTileNightEffects(dayFactor, elapsed);
+    // Update tile night effects (windows, street lights, ponds)
+    updateTileNightEffects(dayFactor, elapsed);
 
-  // Update car lights
-  car.updateNightLights(dayFactor);
+    // Update car lights
+    car.updateNightLights(dayFactor);
 
-  // Regenerate world after 1 lap
-  if (car.laps >= 1) {
-    cubeState.regenerate();
-    resetTileTracking();
-    cubeRenderer.rebuild(cubeState);
-    car.reset();
+    // Regenerate world after 1 lap
+    if (car.laps >= 1) {
+      cubeState.regenerate();
+      resetTileTracking();
+      cubeRenderer.rebuild(cubeState);
+      car.reset();
+    }
+
+    updateCamera();
   }
-
-  updateCamera();
   controls.update();
   renderer.render(scene, camera);
 }
@@ -174,6 +179,13 @@ const actLabel = document.createElement("div");
 actLabel.textContent = "Actions";
 actLabel.style.cssText = "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
 panel.appendChild(actLabel);
+
+const pauseBtn = makeBtn("⏸️ Pause", () => {
+  paused = !paused;
+  controls.enabled = paused;
+  pauseBtn.textContent = paused ? "▶️ Resume" : "⏸️ Pause";
+});
+panel.appendChild(pauseBtn);
 
 panel.appendChild(makeBtn("🔀 Regenerate World", () => {
   cubeState.regenerate();
