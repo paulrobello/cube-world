@@ -12,6 +12,14 @@ export class Car {
   crashed = false;
   laps = 0;
 
+  // Lights
+  private headlightL: THREE.PointLight;
+  private headlightR: THREE.PointLight;
+  private tailLightMatL: THREE.MeshBasicMaterial;
+  private tailLightMatR: THREE.MeshBasicMaterial;
+  private headlightMeshMatL: THREE.MeshBasicMaterial;
+  private headlightMeshMatR: THREE.MeshBasicMaterial;
+
   // Path following
   private pathIndex = 0;
   private progress = 0;
@@ -19,6 +27,12 @@ export class Car {
   private direction = 1;
 
   constructor() {
+    this.headlightL = new THREE.PointLight(0xffffcc, 0, 2, 2);
+    this.headlightR = new THREE.PointLight(0xffffcc, 0, 2, 2);
+    this.tailLightMatL = new THREE.MeshBasicMaterial({ color: 0x330000 });
+    this.tailLightMatR = new THREE.MeshBasicMaterial({ color: 0x330000 });
+    this.headlightMeshMatL = new THREE.MeshBasicMaterial({ color: 0xffffcc });
+    this.headlightMeshMatR = new THREE.MeshBasicMaterial({ color: 0xffffcc });
     this.mesh = this.buildCar();
     this.mesh.scale.setScalar(1.3);
   }
@@ -26,16 +40,26 @@ export class Car {
   private buildCar(): THREE.Group {
     const car = new THREE.Group();
 
-    // Body
+    // Body — slightly metallic look
     const bodyGeo = new THREE.BoxGeometry(0.25, 0.12, 0.4);
-    const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2266aa });
+    const bodyMat = new THREE.MeshPhongMaterial({
+      color: 0x2266aa,
+      specular: 0x4488cc,
+      shininess: 80,
+    });
     const body = new THREE.Mesh(bodyGeo, bodyMat);
     body.position.y = 0.1;
     car.add(body);
 
-    // Cabin
+    // Cabin — glass-like
     const cabinGeo = new THREE.BoxGeometry(0.2, 0.1, 0.22);
-    const cabinMat = new THREE.MeshLambertMaterial({ color: 0x88bbee });
+    const cabinMat = new THREE.MeshPhongMaterial({
+      color: 0x88bbee,
+      specular: 0xffffff,
+      shininess: 120,
+      transparent: true,
+      opacity: 0.7,
+    });
     const cabin = new THREE.Mesh(cabinGeo, cabinMat);
     cabin.position.set(0, 0.19, -0.03);
     car.add(cabin);
@@ -56,16 +80,61 @@ export class Car {
       car.add(wheel);
     }
 
-    // Headlights
+    // Headlights (mesh)
     const lightGeo = new THREE.SphereGeometry(0.025, 6, 6);
-    const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffcc });
-    for (const x of [-0.08, 0.08]) {
-      const light = new THREE.Mesh(lightGeo, lightMat);
-      light.position.set(x, 0.1, 0.21);
-      car.add(light);
-    }
+    const hlL = new THREE.Mesh(lightGeo, this.headlightMeshMatL);
+    hlL.position.set(-0.08, 0.1, 0.21);
+    car.add(hlL);
+    const hlR = new THREE.Mesh(lightGeo, this.headlightMeshMatR);
+    hlR.position.set(0.08, 0.1, 0.21);
+    car.add(hlR);
+
+    // Headlight point lights
+    this.headlightL.position.set(-0.08, 0.1, 0.3);
+    this.headlightR.position.set(0.08, 0.1, 0.3);
+    car.add(this.headlightL);
+    car.add(this.headlightR);
+
+    // Tail lights (red)
+    const tailGeo = new THREE.BoxGeometry(0.04, 0.03, 0.01);
+    const tailL = new THREE.Mesh(tailGeo, this.tailLightMatL);
+    tailL.position.set(-0.08, 0.09, -0.205);
+    car.add(tailL);
+    const tailR = new THREE.Mesh(tailGeo, this.tailLightMatR);
+    tailR.position.set(0.08, 0.09, -0.205);
+    car.add(tailR);
+
+    // Shadow (dark ellipse under car)
+    const shadowGeo = new THREE.PlaneGeometry(0.3, 0.45);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+    });
+    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.005;
+    car.add(shadow);
 
     return car;
+  }
+
+  /** Update night lighting on the car. dayFactor: 0=night, 1=day */
+  updateNightLights(dayFactor: number): void {
+    const nightIntensity = 1 - dayFactor;
+    // Headlights
+    const hlPower = nightIntensity * 1.5;
+    this.headlightL.intensity = hlPower;
+    this.headlightR.intensity = hlPower;
+    const hlColor = new THREE.Color(0x888866).lerp(new THREE.Color(0xffffcc), nightIntensity);
+    this.headlightMeshMatL.color.copy(hlColor);
+    this.headlightMeshMatR.color.copy(hlColor);
+
+    // Tail lights
+    const tlColor = new THREE.Color(0x330000).lerp(new THREE.Color(0xff2200), nightIntensity * 0.8 + 0.2);
+    this.tailLightMatL.color.copy(tlColor);
+    this.tailLightMatR.color.copy(tlColor);
   }
 
   /** Update car each frame */
@@ -108,11 +177,8 @@ export class Car {
     // Interpolate position
     let targetPos: THREE.Vector3;
     if (currNode.face === nextNode.face) {
-      // Same face: simple lerp (stays on face surface)
       targetPos = currPos.clone().lerp(nextPos, this.progress);
     } else {
-      // Cross-face: arc around the cube edge using spherical interpolation
-      // Normalize to unit sphere, slerp, then scale back to cube distance
       const r = currPos.length();
       const a = currPos.clone().normalize();
       const b = nextPos.clone().normalize();
@@ -130,12 +196,12 @@ export class Car {
 
     // Hover offset along face normal
     const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
-    const { normal: faceNormal, euler: faceEuler } = getFaceTransform(currentFace);
+    const { normal: faceNormal } = getFaceTransform(currentFace);
     targetPos.add(faceNormal.clone().multiplyScalar(0.15));
 
     this.mesh.position.copy(targetPos);
 
-    // Orientation: align car's Y to face normal (car right-side-up on every face)
+    // Orientation: align car's Y to face normal
     const baseQuat = new THREE.Quaternion().setFromUnitVectors(
       new THREE.Vector3(0, 1, 0), faceNormal
     );
@@ -144,7 +210,6 @@ export class Car {
     const moveDir = nextPos.clone().sub(currPos);
     if (moveDir.lengthSq() > 0.001) {
       const forward = moveDir.normalize();
-      // Project forward onto face plane
       forward.sub(faceNormal.clone().multiplyScalar(forward.dot(faceNormal))).normalize();
 
       if (forward.lengthSq() > 0.001) {
@@ -164,14 +229,11 @@ export class Car {
     }
   }
 
-  /** Convert a path node to world position on cube surface.
-   *  Uses the EXACT same transforms as cubeRenderer.rebuild() */
   private nodeToWorldPos(node: PathNode): THREE.Vector3 {
     const localX = (node.col - 1) * TILE_SIZE;
     const localZ = (node.row - 1) * TILE_SIZE;
     const localPos = new THREE.Vector3(localX, 0, localZ);
 
-    // Apply the exact same rotation + translation as cubeRenderer
     const { euler, offset } = getFaceTransform(node.face);
     localPos.applyEuler(euler);
     localPos.add(offset);
@@ -183,7 +245,6 @@ export class Car {
     return this.mesh.position.clone();
   }
 
-  /** Expose face euler for debug */
   getFaceEuler(face: FaceId): THREE.Euler {
     return getFaceTransform(face).euler;
   }
@@ -197,7 +258,6 @@ export class Car {
   }
 }
 
-/** Exact same transforms as cubeRenderer.rebuild() */
 function getFaceTransform(face: FaceId): { euler: THREE.Euler; offset: THREE.Vector3; normal: THREE.Vector3 } {
   switch (face) {
     case "top":

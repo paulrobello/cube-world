@@ -1,7 +1,21 @@
 import * as THREE from "three";
-import { Tile, TileType } from "./types";
+import { Tile } from "./types";
 
 const TILE_SIZE = 1;
+
+// Shared materials for night-time emissive updates
+export const nightEmissives: THREE.MeshLambertMaterial[] = [];
+export const windowMaterials: THREE.MeshBasicMaterial[] = [];
+export const streetLightMaterials: THREE.MeshBasicMaterial[] = [];
+export const pondMeshes: THREE.Mesh[] = [];
+
+/** Reset shared arrays (call before rebuild) */
+export function resetTileTracking(): void {
+  nightEmissives.length = 0;
+  windowMaterials.length = 0;
+  streetLightMaterials.length = 0;
+  pondMeshes.length = 0;
+}
 
 /** Build a 3D mesh for a single tile */
 export function buildTileMesh(tile: Tile): THREE.Group {
@@ -43,60 +57,75 @@ function createBasePlane(color: number): THREE.Mesh {
   const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = -0.005; // Slight offset to prevent z-fighting with objects on top
+  mesh.position.y = -0.005;
   return mesh;
+}
+
+// ==================== ROAD TILES ====================
+
+function addStreetLight(g: THREE.Group, x: number, z: number): void {
+  // Pole
+  const poleGeo = new THREE.CylinderGeometry(0.012, 0.015, 0.22, 5);
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
+  const pole = new THREE.Mesh(poleGeo, poleMat);
+  pole.position.set(x, 0.11, z);
+  g.add(pole);
+
+  // Arm
+  const armGeo = new THREE.BoxGeometry(0.1, 0.012, 0.012);
+  const arm = new THREE.Mesh(armGeo, poleMat);
+  arm.position.set(x + 0.04, 0.22, z);
+  g.add(arm);
+
+  // Lamp head
+  const lampGeo = new THREE.SphereGeometry(0.025, 6, 6);
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffee88 });
+  streetLightMaterials.push(lampMat);
+  const lamp = new THREE.Mesh(lampGeo, lampMat);
+  lamp.position.set(x + 0.08, 0.21, z);
+  g.add(lamp);
+
+  // Glow sprite
+  const glowMat = new THREE.SpriteMaterial({
+    color: 0xffdd66,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+  });
+  streetLightMaterials.push(glowMat as any);
+  const glowSprite = new THREE.Sprite(glowMat);
+  glowSprite.scale.set(0.15, 0.15, 1);
+  glowSprite.position.set(x + 0.08, 0.21, z);
+  g.add(glowSprite);
 }
 
 function createRoadStraight(): THREE.Group {
   const g = new THREE.Group();
-  // Road base
-  g.add(createBasePlane(0x666666));
-  // Center line (dashed yellow)
-  const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
-  const line = new THREE.Mesh(lineGeo, lineMat);
-  line.rotation.x = -Math.PI / 2;
-  line.position.y = 0.01;
-  g.add(line);
-  // White edge lines
-  for (const x of [-0.4, 0.4]) {
-    const edgeGeo = new THREE.PlaneGeometry(0.03, TILE_SIZE);
-    const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const edge = new THREE.Mesh(edgeGeo, edgeMat);
-    edge.rotation.x = -Math.PI / 2;
-    edge.position.set(x, 0.005, 0);
-    g.add(edge);
-  }
-  // 3D curbs (visible from any angle)
-  for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
-    const curbMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
-    const curb = new THREE.Mesh(curbGeo, curbMat);
-    curb.position.set(x, 0.03, 0);
-    g.add(curb);
-  }
-  // Raised center divider (3D, visible from any angle)
+  g.add(createBasePlane(0x555555));
+  // Center line
   const dividerGeo = new THREE.BoxGeometry(0.05, 0.04, 0.7);
   const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const divider = new THREE.Mesh(dividerGeo, dividerMat);
   divider.position.set(0, 0.02, 0);
   g.add(divider);
-  // Grass shoulders
-  for (const x of [-0.47, 0.47]) {
-    const shoulderGeo = new THREE.PlaneGeometry(0.06, TILE_SIZE);
-    const shoulderMat = new THREE.MeshLambertMaterial({ color: 0x4a7c59 });
-    const shoulder = new THREE.Mesh(shoulderGeo, shoulderMat);
-    shoulder.rotation.x = -Math.PI / 2;
-    shoulder.position.set(x, -0.001, 0);
-    g.add(shoulder);
+  // Curbs
+  for (const x of [-0.42, 0.42]) {
+    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+    const curb = new THREE.Mesh(curbGeo, curbMat);
+    curb.position.set(x, 0.03, 0);
+    g.add(curb);
+  }
+  // Street light on one side
+  if (Math.random() > 0.4) {
+    addStreetLight(g, -0.38, Math.random() > 0.5 ? 0.2 : -0.2);
   }
   return g;
 }
 
 function createRoadTurn(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x666666));
-  // Curved center line using a tube for consistent width
+  g.add(createBasePlane(0x555555));
   const curve = new THREE.QuadraticBezierCurve3(
     new THREE.Vector3(0, 0.01, -0.4),
     new THREE.Vector3(0, 0.01, 0),
@@ -105,14 +134,10 @@ function createRoadTurn(): THREE.Group {
   const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 4, false);
   const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   g.add(new THREE.Mesh(tubeGeo, tubeMat));
-  // Curbs on the OUTER edges (south and west for a north→east turn at rotation 0)
-  // These rotate with the tile via group.rotation.y
-  const curbMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
-  // South edge curb (outer, full width)
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
   const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, 0.08), curbMat);
   southCurb.position.set(0, 0.03, 0.42);
   g.add(southCurb);
-  // West edge curb (outer, full height)
   const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE), curbMat);
   westCurb.position.set(-0.42, 0.03, 0);
   g.add(westCurb);
@@ -121,8 +146,7 @@ function createRoadTurn(): THREE.Group {
 
 function createRoadCross(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x666666));
-  // Cross pattern lines
+  g.add(createBasePlane(0x555555));
   for (const rot of [0, Math.PI / 2]) {
     const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
@@ -137,29 +161,27 @@ function createRoadCross(): THREE.Group {
 
 function createRoadTee(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x666666));
-  // Straight line
+  g.add(createBasePlane(0x555555));
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
   const line = new THREE.Mesh(lineGeo, lineMat);
   line.rotation.x = -Math.PI / 2;
   line.position.y = 0.01;
   g.add(line);
-  // Branch
   const branchGeo = new THREE.PlaneGeometry(0.4, 0.04);
-  const branchMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
-  const branch = new THREE.Mesh(branchGeo, branchMat);
+  const branch = new THREE.Mesh(branchGeo, lineMat.clone());
   branch.rotation.x = -Math.PI / 2;
   branch.position.set(0.2, 0.005, 0);
   g.add(branch);
   return g;
 }
 
+// ==================== NATURE TILES ====================
+
 function createGrass(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x4a7c59));
-  // Random grass tufts
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const x = (Math.random() - 0.5) * 0.7;
     const z = (Math.random() - 0.5) * 0.7;
     const height = 0.05 + Math.random() * 0.08;
@@ -171,18 +193,29 @@ function createGrass(): THREE.Group {
     tuft.position.set(x, height / 2, z);
     g.add(tuft);
   }
+  // Occasionally add a small flower
+  if (Math.random() > 0.5) {
+    const flowerGeo = new THREE.SphereGeometry(0.02, 4, 4);
+    const flowerColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xffff66];
+    const flowerMat = new THREE.MeshBasicMaterial({
+      color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+    });
+    const flower = new THREE.Mesh(flowerGeo, flowerMat);
+    flower.position.set((Math.random() - 0.5) * 0.5, 0.06, (Math.random() - 0.5) * 0.5);
+    g.add(flower);
+  }
   return g;
 }
 
 function createTrees(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x4a7c59));
-  // 1-2 low-poly trees
   const count = 1 + Math.floor(Math.random() * 2);
   for (let i = 0; i < count; i++) {
     const x = (Math.random() - 0.5) * 0.5;
     const z = (Math.random() - 0.5) * 0.5;
-    const tree = createTree();
+    const isFall = Math.random() > 0.6;
+    const tree = createTree(isFall);
     tree.position.set(x, 0, z);
     tree.scale.setScalar(0.6 + Math.random() * 0.4);
     g.add(tree);
@@ -190,66 +223,283 @@ function createTrees(): THREE.Group {
   return g;
 }
 
-function createTree(): THREE.Group {
+function createTree(fallColors = false): THREE.Group {
   const tree = new THREE.Group();
-  // Trunk
-  const trunkGeo = new THREE.CylinderGeometry(0.03, 0.04, 0.15, 6);
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x8b6914 });
+  const trunkGeo = new THREE.CylinderGeometry(0.03, 0.05, 0.18, 6);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-  trunk.position.y = 0.075;
+  trunk.position.y = 0.09;
   tree.add(trunk);
-  // Foliage layers
-  for (let i = 0; i < 3; i++) {
-    const r = 0.12 - i * 0.03;
-    const h = 0.1;
+
+  const layers = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < layers; i++) {
+    const r = 0.14 - i * 0.03;
+    const h = 0.1 + Math.random() * 0.03;
     const foliageGeo = new THREE.ConeGeometry(r, h, 6);
+    let hue: number, sat: number, light: number;
+    if (fallColors) {
+      // Orange/red/yellow fall colors
+      hue = 0.05 + Math.random() * 0.08;
+      sat = 0.7 + Math.random() * 0.3;
+      light = 0.35 + i * 0.08;
+    } else {
+      hue = 0.25 + Math.random() * 0.08;
+      sat = 0.6 + Math.random() * 0.2;
+      light = 0.2 + i * 0.08;
+    }
     const foliageMat = new THREE.MeshLambertMaterial({
-      color: new THREE.Color().setHSL(0.28, 0.7, 0.25 + i * 0.08),
+      color: new THREE.Color().setHSL(hue, sat, light),
     });
     const foliage = new THREE.Mesh(foliageGeo, foliageMat);
-    foliage.position.y = 0.15 + i * 0.07;
+    foliage.position.y = 0.18 + i * 0.07;
     tree.add(foliage);
   }
   return tree;
 }
 
+// ==================== BUILDING TILES ====================
+
 function createBuilding(): THREE.Group {
   const g = new THREE.Group();
-  g.add(createBasePlane(0x999999));
-  // Simple box building
-  const h = 0.15 + Math.random() * 0.2;
-  const w = 0.3 + Math.random() * 0.2;
-  const d = 0.3 + Math.random() * 0.2;
-  const buildGeo = new THREE.BoxGeometry(w, h, d);
-  const colors = [0xcc9966, 0xbbbbbb, 0xaa8855, 0x99aabb];
+  g.add(createBasePlane(0x888888));
+
+  // Decide: commercial building or residential house
+  const isHouse = Math.random() > 0.5;
+
+  if (isHouse) {
+    createHouse(g);
+  } else {
+    createCommercialBuilding(g);
+  }
+
+  return g;
+}
+
+function createCommercialBuilding(g: THREE.Group): void {
+  const h = 0.2 + Math.random() * 0.35;
+  const w = 0.3 + Math.random() * 0.15;
+  const d = 0.3 + Math.random() * 0.15;
+  const colors = [0xbbbbbb, 0x99aabb, 0x8899aa, 0xaabbcc];
   const buildMat = new THREE.MeshLambertMaterial({
     color: colors[Math.floor(Math.random() * colors.length)],
   });
-  const building = new THREE.Mesh(buildGeo, buildMat);
+  const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildMat);
   building.position.y = h / 2;
   g.add(building);
-  // Roof
-  const roofGeo = new THREE.BoxGeometry(w + 0.04, 0.03, d + 0.04);
-  const roofMat = new THREE.MeshLambertMaterial({ color: 0x664433 });
+
+  // Flat roof with ledge
+  const roofGeo = new THREE.BoxGeometry(w + 0.04, 0.025, d + 0.04);
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x556666 });
   const roof = new THREE.Mesh(roofGeo, roofMat);
-  roof.position.y = h + 0.015;
+  roof.position.y = h + 0.0125;
   g.add(roof);
-  return g;
+
+  // Rooftop details: AC units, antennas
+  if (Math.random() > 0.4) {
+    const acGeo = new THREE.BoxGeometry(0.06, 0.04, 0.06);
+    const acMat = new THREE.MeshLambertMaterial({ color: 0x999999 });
+    const ac = new THREE.Mesh(acGeo, acMat);
+    ac.position.set(
+      (Math.random() - 0.5) * w * 0.5,
+      h + 0.04,
+      (Math.random() - 0.5) * d * 0.5
+    );
+    g.add(ac);
+  }
+  if (Math.random() > 0.5) {
+    const antennaGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.12, 4);
+    const antennaMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
+    const antenna = new THREE.Mesh(antennaGeo, antennaMat);
+    antenna.position.set(
+      (Math.random() - 0.5) * w * 0.4,
+      h + 0.08,
+      (Math.random() - 0.5) * d * 0.4
+    );
+    g.add(antenna);
+    // Blinking red light on antenna
+    const blinkerMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    const blinker = new THREE.Mesh(new THREE.SphereGeometry(0.01, 4, 4), blinkerMat);
+    blinker.position.set(antenna.position.x, h + 0.14, antenna.position.z);
+    g.add(blinker);
+  }
+
+  // Windows — emissive at night
+  addWindows(g, w, h, d, building.position);
 }
+
+function addWindows(
+  g: THREE.Group,
+  w: number,
+  h: number,
+  d: number,
+  buildingPos: THREE.Vector3
+): void {
+  const windowMat = new THREE.MeshBasicMaterial({
+    color: 0x112233,
+    transparent: true,
+    opacity: 0.7,
+  });
+  windowMaterials.push(windowMat);
+
+  const rows = Math.max(1, Math.floor(h / 0.1));
+  const cols = Math.max(1, Math.floor(w / 0.1));
+  const winW = 0.04;
+  const winH = 0.04;
+
+  // Front and back faces
+  for (const zSide of [-1, 1]) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (Math.random() > 0.7) continue; // some windows missing
+        const wx = ((c + 0.5) / cols - 0.5) * w * 0.8;
+        const wy = ((r + 0.5) / rows) * h * 0.8 + h * 0.1;
+        const wz = zSide * (d / 2 + 0.001);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), windowMat);
+        win.position.set(
+          buildingPos.x + wx,
+          wy,
+          buildingPos.z + wz
+        );
+        if (zSide < 0) win.rotation.y = Math.PI;
+        g.add(win);
+      }
+    }
+  }
+
+  // Side faces
+  for (const xSide of [-1, 1]) {
+    const sideCols = Math.max(1, Math.floor(d / 0.1));
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < sideCols; c++) {
+        if (Math.random() > 0.7) continue;
+        const wz = ((c + 0.5) / sideCols - 0.5) * d * 0.8;
+        const wy = ((r + 0.5) / rows) * h * 0.8 + h * 0.1;
+        const wx = xSide * (w / 2 + 0.001);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), windowMat);
+        win.position.set(buildingPos.x + wx, wy, buildingPos.z + wz);
+        win.rotation.y = xSide > 0 ? Math.PI / 2 : -Math.PI / 2;
+        g.add(win);
+      }
+    }
+  }
+}
+
+function createHouse(g: THREE.Group): void {
+  const h = 0.12 + Math.random() * 0.08;
+  const w = 0.28 + Math.random() * 0.12;
+  const d = 0.3 + Math.random() * 0.1;
+  const houseColors = [0xddccaa, 0xccbbaa, 0xeeddcc, 0xbbaa99, 0xddddcc];
+  const houseMat = new THREE.MeshLambertMaterial({
+    color: houseColors[Math.floor(Math.random() * houseColors.length)],
+  });
+  const house = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), houseMat);
+  house.position.y = h / 2;
+  g.add(house);
+
+  // Pitched roof (triangular prism)
+  const roofH = 0.08 + Math.random() * 0.06;
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-w / 2 - 0.02, 0);
+  roofShape.lineTo(0, roofH);
+  roofShape.lineTo(w / 2 + 0.02, 0);
+  roofShape.lineTo(-w / 2 - 0.02, 0);
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, {
+    depth: d + 0.04,
+    bevelEnabled: false,
+  });
+  const roofColors = [0x883322, 0x664433, 0x555555, 0x774422];
+  const roofMat = new THREE.MeshLambertMaterial({
+    color: roofColors[Math.floor(Math.random() * roofColors.length)],
+  });
+  const roof = new THREE.Mesh(roofGeo, roofMat);
+  roof.position.set(0, h, -d / 2 - 0.02);
+  g.add(roof);
+
+  // Door
+  const doorGeo = new THREE.PlaneGeometry(0.05, 0.08);
+  const doorMat = new THREE.MeshLambertMaterial({ color: 0x663311 });
+  const door = new THREE.Mesh(doorGeo, doorMat);
+  door.position.set(0, 0.04, d / 2 + 0.002);
+  g.add(door);
+
+  // House windows (warm glow at night)
+  const winMat = new THREE.MeshBasicMaterial({
+    color: 0x223344,
+    transparent: true,
+    opacity: 0.7,
+  });
+  windowMaterials.push(winMat);
+  for (const xOff of [-0.08, 0.08]) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.04), winMat);
+    win.position.set(xOff, h * 0.6, d / 2 + 0.002);
+    g.add(win);
+  }
+}
+
+// ==================== POND TILE ====================
 
 function createPond(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x4a7c59));
-  // Water surface
-  const pondGeo = new THREE.CircleGeometry(0.25, 16);
-  const pondMat = new THREE.MeshLambertMaterial({
-    color: 0x4488cc,
+  // Reflective water surface
+  const pondGeo = new THREE.CircleGeometry(0.28, 24);
+  const pondMat = new THREE.MeshPhongMaterial({
+    color: 0x2266aa,
+    specular: 0x88ccff,
+    shininess: 120,
     transparent: true,
-    opacity: 0.7,
+    opacity: 0.8,
   });
   const pond = new THREE.Mesh(pondGeo, pondMat);
   pond.rotation.x = -Math.PI / 2;
-  pond.position.y = 0.003;
+  pond.position.y = 0.005;
+  pondMeshes.push(pond);
   g.add(pond);
+
+  // Subtle edge stones
+  const stoneCount = 6 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < stoneCount; i++) {
+    const angle = (i / stoneCount) * Math.PI * 2;
+    const r = 0.26 + Math.random() * 0.04;
+    const stoneGeo = new THREE.SphereGeometry(0.02 + Math.random() * 0.015, 4, 4);
+    const stoneMat = new THREE.MeshLambertMaterial({ color: 0x888877 });
+    const stone = new THREE.Mesh(stoneGeo, stoneMat);
+    stone.position.set(Math.cos(angle) * r, 0.01, Math.sin(angle) * r);
+    stone.scale.y = 0.5;
+    g.add(stone);
+  }
+
   return g;
+}
+
+/** Update all night-sensitive materials. dayFactor: 0=night, 1=day */
+export function updateTileNightEffects(dayFactor: number, elapsed: number): void {
+  const nightIntensity = 1 - dayFactor;
+
+  // Windows: dark during day, warm glow at night
+  for (const mat of windowMaterials) {
+    const dayColor = new THREE.Color(0x224466);
+    const nightColor = new THREE.Color(0xffcc66);
+    mat.color.copy(dayColor).lerp(nightColor, nightIntensity * 0.9);
+    mat.opacity = THREE.MathUtils.lerp(0.5, 0.95, nightIntensity);
+  }
+
+  // Street lights: glow at night
+  for (let i = 0; i < streetLightMaterials.length; i++) {
+    const mat = streetLightMaterials[i];
+    if (mat instanceof THREE.SpriteMaterial) {
+      mat.opacity = nightIntensity * 0.7;
+    } else {
+      const dayC = new THREE.Color(0x888866);
+      const nightC = new THREE.Color(0xffee88);
+      (mat as THREE.MeshBasicMaterial).color.copy(dayC).lerp(nightC, nightIntensity);
+    }
+  }
+
+  // Ponds: subtle shimmer
+  for (const pond of pondMeshes) {
+    const mat = pond.material as THREE.MeshPhongMaterial;
+    const shimmer = Math.sin(elapsed * 2) * 0.05;
+    mat.opacity = 0.75 + shimmer;
+  }
 }
