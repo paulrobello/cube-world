@@ -130,7 +130,7 @@ function createRoadStraight(): THREE.Group {
   g.add(divider);
   // Curbs
   for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE * 0.84);
+    const curbGeo = new THREE.BoxGeometry(0.08, 0.06, TILE_SIZE);
     const curbMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.03, 0);
