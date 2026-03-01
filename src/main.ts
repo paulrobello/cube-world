@@ -10,6 +10,7 @@ import { resetTileTracking, updateTileNightEffects } from "./lib/tileBuilder";
 import { CameraController, CameraMode } from "./lib/cameraController";
 import { ParticleManager } from "./lib/particles";
 import { AmbientAudio } from "./lib/audio";
+import { AirFreshener } from "./lib/airFreshener";
 import { TrafficLightManager } from "./lib/trafficLights";
 import { PeopleManager } from "./lib/people";
 
@@ -90,6 +91,7 @@ const people = new PeopleManager();
 scene.add(people.group);
 
 const audio = new AmbientAudio();
+const airFreshener = new AirFreshener();
 
 // ===== Car =====
 const car = new Car();
@@ -245,6 +247,7 @@ function animate(): void {
   if (!paused) {
     cameraCtrl.update(dt, carPos, car.currentTravelDir, car.currentFaceNormal, cameraDistance);
     car.setBodyVisible(cameraCtrl.mode !== "hood");
+    airFreshener.update(dt, car.currentTravelDir, car.currentFaceNormal);
     // OrbitControls fights hood cam — only use it for follow/topdown/cinematic
     if (cameraCtrl.mode !== "hood") {
       controls.target.set(0, 0, 0);
@@ -381,9 +384,17 @@ const cameraModes: { mode: CameraMode; label: string }[] = [
 const savedCamMode = localStorage.getItem("cw-cam-mode") || "follow";
 let camModeIdx = Math.max(0, cameraModes.findIndex((m) => m.mode === savedCamMode));
 
+let freshenerEnabled = localStorage.getItem("cw-freshener") !== "false";
+
 function applyCameraMode() {
+  const wasHood = cameraCtrl.mode === "hood";
   cameraCtrl.mode = cameraModes[camModeIdx].mode;
   car.setBodyVisible(cameraCtrl.mode !== "hood");
+  if (cameraCtrl.mode === "hood" && !wasHood && freshenerEnabled) {
+    airFreshener.attachToCamera(camera);
+  } else if (cameraCtrl.mode !== "hood" && wasHood) {
+    airFreshener.detachFromCamera(camera);
+  }
 }
 applyCameraMode();
 
@@ -432,6 +443,17 @@ const muteBtn = makeBtn(savedMute ? "🔇 Sound" : "🔊 Sound", () => {
   muteBtn.textContent = muted ? "🔇 Sound" : "🔊 Sound";
 });
 panelBody.appendChild(muteBtn);
+
+const freshenerBtn = makeBtn(freshenerEnabled ? "🌲 Freshener" : "❌ Freshener", () => {
+  freshenerEnabled = !freshenerEnabled;
+  localStorage.setItem("cw-freshener", String(freshenerEnabled));
+  freshenerBtn.textContent = freshenerEnabled ? "🌲 Freshener" : "❌ Freshener";
+  if (cameraCtrl.mode === "hood") {
+    if (freshenerEnabled) airFreshener.attachToCamera(camera);
+    else airFreshener.detachFromCamera(camera);
+  }
+});
+panelBody.appendChild(freshenerBtn);
 
 document.body.appendChild(panel);
 
