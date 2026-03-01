@@ -3,6 +3,18 @@ import { Tile } from "./types";
 
 const TILE_SIZE = 1;
 
+// Reflective road marking materials (respond to headlights instead of glowing)
+const yellowLineMat = new THREE.MeshStandardMaterial({
+  color: 0xccaa00,
+  roughness: 0.3,
+  metalness: 0.1,
+});
+const whiteLineMat = new THREE.MeshStandardMaterial({
+  color: 0xcccccc,
+  roughness: 0.3,
+  metalness: 0.1,
+});
+
 // Shared materials for night-time emissive updates
 export const nightEmissives: THREE.MeshLambertMaterial[] = [];
 export const windowMaterials: THREE.MeshBasicMaterial[] = [];
@@ -186,7 +198,7 @@ function createRoadStraight(): THREE.Group {
   g.add(createBasePlane(0x555555, true));
   // Center line
   const dividerGeo = new THREE.BoxGeometry(0.05, 0.015, 0.7);
-  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const dividerMat = yellowLineMat;
   const divider = new THREE.Mesh(dividerGeo, dividerMat);
   divider.position.set(0, 0.008, 0);
   g.add(divider);
@@ -212,7 +224,7 @@ function createRoadTurn(): THREE.Group {
   // Yellow center divider — segmented arc from -Z edge center (0,0,-0.5) to +X edge center (0.5,0,0)
   // Arc centered at inner corner (0.5, 0, -0.5), radius 0.5, from angle π to π/2
   const segments = 8;
-  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const dividerMat = yellowLineMat;
   const arcCX = 0.5, arcCZ = -0.5, arcR = 0.5;
   for (let i = 0; i < segments; i++) {
     const a0 = Math.PI - (Math.PI / 2) * (i / segments);
@@ -292,7 +304,7 @@ function createRoadTurn(): THREE.Group {
 function createRoadCross(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555, true));
-  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const dividerMat = yellowLineMat;
   // Short dashed center lines in each direction
   for (const rot of [0, Math.PI / 2]) {
     const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
@@ -316,7 +328,7 @@ function createRoadTee(): THREE.Group {
   // Default orientation: straight along Z (N-S), branch to +X (E). Closed on -X (W).
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555, true));
-  const dividerMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const dividerMat = yellowLineMat;
 
   // Center line along Z (north-south)
   const lineGeo = new THREE.PlaneGeometry(0.04, 0.8);
@@ -931,7 +943,7 @@ function createCommercialBuilding(g: THREE.Group): void {
 
   // Parking space lines + parked cars
   const numSpaces = 2 + Math.floor(Math.random() * 3);
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lineMat = whiteLineMat;
   const carColors = [0xcc2222, 0x2255cc, 0x222222, 0xeeeeee, 0x44aa44, 0xcccc22];
   const spaceLen = parkD / numSpaces;
 
