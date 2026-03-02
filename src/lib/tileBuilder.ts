@@ -2035,7 +2035,7 @@ function addFlowerGarden(g: THREE.Group, ox: number, oz: number): void {
     // Flower head
     const flower = new THREE.Mesh(
       new THREE.SphereGeometry(0.008 + Math.random() * 0.006, 5, 5),
-      new THREE.MeshBasicMaterial({
+      new THREE.MeshLambertMaterial({
         color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
       })
     );
