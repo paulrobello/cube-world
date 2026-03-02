@@ -282,12 +282,8 @@ function createRoadTurn(): THREE.Group {
   const innerR = 0.04;
   const innerSegs = 16;
   for (let i = 0; i < innerSegs; i++) {
-    // Extend arc 10% past quarter circle on each end to connect with straight curbs
-    const startAngle = Math.PI + 0.15;
-    const endAngle = Math.PI / 2 - 0.15;
-    const sweep = startAngle - endAngle;
-    const a0 = startAngle - sweep * (i / innerSegs);
-    const a1 = startAngle - sweep * ((i + 1) / innerSegs);
+    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
+    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
     const segLen = innerR * Math.abs(a1 - a0) * 4.0; // generous overlap for solid continuous arc
     const seg = new THREE.Mesh(
@@ -303,16 +299,15 @@ function createRoadTurn(): THREE.Group {
     g.add(seg);
   }
 
-  // Road-edge curbs — outer edge of the two open sides (-Z and +X)
-  // -Z opening: curb on the -X side of the road
-  const southEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.55), curbMat);
-  southEdgeCurb.position.set(-0.42, 0.003, -0.21);
-  // already covered by westCurb which runs full length
-
-  // +X opening: curb on the +Z side of the road  
-  const eastEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.004, 0.02), curbMat);
-  eastEdgeCurb.position.set(0.21, 0.003, 0.42);
-  // already covered by southCurb which runs full length
+  // Stub lines connecting arc endpoints to tile edges on open sides
+  // Arc ends at angle π → point (-innerR + arcCX, arcCZ) = (0.46, -0.5) — connect to -Z edge
+  const stubZ = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.04), curbMat);
+  stubZ.position.set(0.46, 0.003, -0.48);
+  g.add(stubZ);
+  // Arc ends at angle π/2 → point (arcCX, innerR + arcCZ) = (0.5, -0.46) — connect to +X edge  
+  const stubX = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.02), curbMat);
+  stubX.position.set(0.48, 0.003, -0.46);
+  g.add(stubX);
 
   // Street light on outer corner
   if (Math.random() > 0.5) {
