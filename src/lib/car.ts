@@ -354,10 +354,10 @@ export class Car {
     const currPos = this.nodeToWorldPos(currNode);
     const nextPos = this.nodeToWorldPos(nextNode);
 
-    // Sanity check: car should be near cube surface
+    // Sanity check: car should be near cube surface (HALF=1.5, max diagonal ~2.6)
     const distFromCenter = this.mesh.position.length();
-    if (distFromCenter > 3.0) {
-      console.error(`Car flew off! dist=${distFromCenter.toFixed(2)}, pathIdx=${this.pathIndex}, face=${currNode.face}[${currNode.row},${currNode.col}]→${nextNode.face}[${nextNode.row},${nextNode.col}], progress=${this.progress.toFixed(3)}`);
+    if (distFromCenter > 2.8 || distFromCenter < 1.0) {
+      console.error(`Car off-surface! dist=${distFromCenter.toFixed(2)}, pathIdx=${this.pathIndex}/${path.length}, dir=${this.direction}, face=${currNode.face}[${currNode.row},${currNode.col}]→${nextNode.face}[${nextNode.row},${nextNode.col}], progress=${this.progress.toFixed(3)}, pos=(${this.mesh.position.x.toFixed(2)},${this.mesh.position.y.toFixed(2)},${this.mesh.position.z.toFixed(2)})`);
     }
 
     // Interpolate position
