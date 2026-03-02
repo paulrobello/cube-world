@@ -7,12 +7,13 @@ export class CameraController {
   private cinematicAngle = 0;
   private camera: THREE.PerspectiveCamera;
 
+  // Follow camera persistent state
+  private _followUp = new THREE.Vector3(0, 1, 0);
+  private _followTravelDir = new THREE.Vector3(0, 0, 1);
+
   constructor(camera: THREE.PerspectiveCamera) {
     this.camera = camera;
   }
-
-  /** Smoothed travel direction for follow cam (persists across frames) */
-  private _followTravelDir = new THREE.Vector3(0, 0, 1);
 
   update(
     dt: number,
@@ -37,21 +38,21 @@ export class CameraController {
     }
   }
 
-  private _followUp = new THREE.Vector3(0, 1, 0);
-
   private updateFollow(carPos: THREE.Vector3, dist: number, faceNormal: THREE.Vector3, travelDir: THREE.Vector3): void {
-    // Smoothly track face normal and travel direction
-    this._followUp.lerp(faceNormal, 0.04).normalize();
-    this._followTravelDir.lerp(travelDir, 0.04).normalize();
+    // Smoothly track vectors with simple lerp + normalize (safe, no quaternion edge cases)
+    this._followUp.lerp(faceNormal, 0.05).normalize();
+    this._followTravelDir.lerp(travelDir, 0.05).normalize();
 
     if (carPos.lengthSq() > 0.01) {
-      // Camera behind the car (opposite travel dir), raised along face normal
+      // Target: behind car, raised along face normal
       const targetCamPos = carPos.clone()
         .add(this._followTravelDir.clone().multiplyScalar(-1.5))
         .add(this._followUp.clone().multiplyScalar(1.0))
         .normalize()
         .multiplyScalar(dist);
-      this.camera.position.lerp(targetCamPos, 0.03);
+
+      // Lerp position, then re-project onto sphere
+      this.camera.position.lerp(targetCamPos, 0.04);
       this.camera.position.normalize().multiplyScalar(dist);
     }
 
@@ -80,27 +81,21 @@ export class CameraController {
   }
 
   private updateHood(carPos: THREE.Vector3, travelDir: THREE.Vector3, faceNormal: THREE.Vector3): void {
-    // Exact position: behind car along travel direction, raised along face normal
     const targetPos = carPos.clone()
       .add(faceNormal.clone().multiplyScalar(0.3))
       .add(travelDir.clone().multiplyScalar(-0.3));
 
-    // Look well ahead
     const targetLook = carPos.clone()
       .add(faceNormal.clone().multiplyScalar(0.1))
       .add(travelDir.clone().multiplyScalar(2.0));
 
-    // Smooth follow — fast enough to not lag, slow enough to not snap
     this.camera.position.lerp(targetPos, 0.15);
     this.camera.up.lerp(faceNormal, 0.15);
 
-    // Smooth look direction via quaternion slerp
-    const targetQuat = new THREE.Quaternion();
     const dummy = this.camera.clone();
     dummy.position.copy(this.camera.position);
     dummy.up.copy(this.camera.up);
     dummy.lookAt(targetLook);
-    targetQuat.copy(dummy.quaternion);
-    this.camera.quaternion.slerp(targetQuat, 0.12);
+    this.camera.quaternion.slerp(dummy.quaternion, 0.12);
   }
 }

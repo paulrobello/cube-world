@@ -110,8 +110,10 @@ export class ParticleManager {
   ): void {
     // === Exhaust puffs ===
     if (carMoving && Math.random() < 0.4) {
-      const off = carForward.clone().multiplyScalar(-0.22);
       const outward = carPos.clone().normalize();
+      // Right side of car (cross forward × outward)
+      const rightVec = carForward.clone().cross(outward).normalize();
+      const off = carForward.clone().multiplyScalar(-0.22).add(rightVec.clone().multiplyScalar(-0.06));
       this.exhaust.push({
         x: carPos.x + off.x,
         y: carPos.y + off.y,

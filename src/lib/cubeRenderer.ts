@@ -70,8 +70,8 @@ export class CubeRenderer {
             // rotation applied as: group.rotation.y = -deg2rad(rotation)
             if (isRoad(row - 1, col)) tile.rotation = 0;        // north (-Z) — default
             else if (isRoad(row + 1, col)) tile.rotation = 180;  // south (+Z)
-            else if (isRoad(row, col + 1)) tile.rotation = 270;  // east (+X)
-            else if (isRoad(row, col - 1)) tile.rotation = 90;   // west (-X)
+            else if (isRoad(row, col + 1)) tile.rotation = 90;   // east (+X)
+            else if (isRoad(row, col - 1)) tile.rotation = 270;  // west (-X)
           }
 
           const mesh = buildTileMesh(tile);
