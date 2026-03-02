@@ -269,14 +269,13 @@ function createRoadTurn(): THREE.Group {
   const curbMat = whiteLineMat;
 
   // Outer curbs — the two closed edges (+Z south, -X west)
-  // Full length to form clean 90° corner
-  // South curb (+Z edge) — full width from -0.46 to +0.50
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.004, 0.02), curbMat);
-  southCurb.position.set(-0.02, 0.003, 0.46);
+  // South curb (+Z edge): from -0.50 (west corner) to 0.0 (stops before +X open side)
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.004, 0.02), curbMat);
+  southCurb.position.set(-0.25, 0.003, 0.46);
   g.add(southCurb);
-  // West curb (-X edge) — full height from -0.50 to +0.46
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.96), curbMat);
-  westCurb.position.set(-0.46, 0.003, -0.02);
+  // West curb (-X edge): from +0.50 (south corner) to 0.0 (stops before -Z open side)
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.50), curbMat);
+  westCurb.position.set(-0.46, 0.003, 0.25);
   g.add(westCurb);
 
   // Inner curb arc removed — clean look without inner corner marking
