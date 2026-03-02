@@ -207,7 +207,7 @@ export class Environment {
     const satCount = 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < satCount; i++) {
       const satMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 4, 4),
+        new THREE.SphereGeometry(0.06, 4, 4),
         new THREE.MeshBasicMaterial({
           color: 0xffffff,
           transparent: true,
@@ -218,9 +218,9 @@ export class Environment {
       this.satellites.push({
         mesh: satMesh,
         orbitAngle: Math.random() * Math.PI * 2,
-        orbitSpeed: 0.15 + Math.random() * 0.1,
+        orbitSpeed: 0.08 + Math.random() * 0.06,
         orbitTilt: Math.random() * Math.PI * 0.6 - 0.3,
-        orbitR: 42 + Math.random() * 4,
+        orbitR: 12 + Math.random() * 4,
       });
     }
 
