@@ -2576,7 +2576,7 @@ function createSchool(): THREE.Group {
   g.add(pole);
   // Flag
   const flagGeo = new THREE.PlaneGeometry(0.06, 0.035);
-  const flagMat = new THREE.MeshBasicMaterial({ color: 0xdd3333, side: THREE.DoubleSide });
+  const flagMat = new THREE.MeshLambertMaterial({ color: 0xdd3333, side: THREE.DoubleSide });
   const flag = new THREE.Mesh(flagGeo, flagMat);
   flag.position.set(0.31, 0.23, 0.1);
   g.add(flag);
