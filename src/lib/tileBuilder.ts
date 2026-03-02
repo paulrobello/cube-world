@@ -157,12 +157,12 @@ function createBasePlane(color: number, rough = false): THREE.Mesh {
     ? new THREE.MeshStandardMaterial({
         color,
         side: THREE.DoubleSide,
-        roughness: 0.92,
+        roughness: 0.98,
         metalness: 0.0,
         normalMap: getRoadNormalMap(),
-        normalScale: new THREE.Vector2(0.4, 0.4),
+        normalScale: new THREE.Vector2(0.2, 0.2),
         bumpMap: getRoadBumpMap(),
-        bumpScale: 0.015,
+        bumpScale: 0.01,
       })
     : new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
