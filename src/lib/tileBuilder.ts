@@ -226,8 +226,8 @@ function createRoadStraight(): THREE.Group {
   divider.position.set(0, 0.003, 0);
   g.add(divider);
   // Curbs
-  for (const x of [-0.42, 0.42]) {
-    const curbGeo = new THREE.BoxGeometry(0.06, 0.004, TILE_SIZE);
+  for (const x of [-0.46, 0.46]) {
+    const curbGeo = new THREE.BoxGeometry(0.04, 0.004, TILE_SIZE);
     const curbMat = whiteLineMat;
     const curb = new THREE.Mesh(curbGeo, curbMat);
     curb.position.set(x, 0.003, 0);
@@ -270,17 +270,17 @@ function createRoadTurn(): THREE.Group {
 
   // Outer curbs — the two closed edges (+Z south, -X west)
   // Outer curbs trimmed to meet at corner without overlapping
-  // South curb (+Z edge): starts after west curb ends, so from -0.38 to +0.5
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.004, 0.06), curbMat);
-  southCurb.position.set(0.06, 0.003, 0.42);
+  // South curb (+Z edge)
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.004, 0.04), curbMat);
+  southCurb.position.set(0.06, 0.003, 0.46);
   g.add(southCurb);
-  // West curb (-X edge): starts after south curb ends, so from -0.5 to +0.38
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.88), curbMat);
-  westCurb.position.set(-0.42, 0.003, -0.06);
+  // West curb (-X edge)
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.80), curbMat);
+  westCurb.position.set(-0.46, 0.003, -0.06);
   g.add(westCurb);
   // Corner block where they meet
-  const cornerBlock = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.06), curbMat);
-  cornerBlock.position.set(-0.42, 0.003, 0.42);
+  const cornerBlock = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.04), curbMat);
+  cornerBlock.position.set(-0.46, 0.003, 0.46);
   g.add(cornerBlock);
   g.add(westCurb);
 
@@ -293,7 +293,7 @@ function createRoadTurn(): THREE.Group {
     const amid = (a0 + a1) / 2;
     const arcLen = innerR * Math.abs(a1 - a0) + 0.06;
     const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.004, arcLen),
+      new THREE.BoxGeometry(0.04, 0.004, arcLen),
       curbMat
     );
     curb.position.set(
@@ -307,12 +307,12 @@ function createRoadTurn(): THREE.Group {
 
   // Road-edge curbs — outer edge of the two open sides (-Z and +X)
   // -Z opening: curb on the -X side of the road
-  const southEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.58), curbMat);
+  const southEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.55), curbMat);
   southEdgeCurb.position.set(-0.42, 0.003, -0.21);
   // already covered by westCurb which runs full length
 
   // +X opening: curb on the +Z side of the road  
-  const eastEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.004, 0.06), curbMat);
+  const eastEdgeCurb = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.004, 0.04), curbMat);
   eastEdgeCurb.position.set(0.21, 0.003, 0.42);
   // already covered by southCurb which runs full length
 
@@ -340,7 +340,7 @@ function createRoadCross(): THREE.Group {
   // Corner curb stubs — small L-shaped curbs at each corner
   const curbMat = whiteLineMat;
   for (const [cx, cz] of [[-0.42, -0.42], [-0.42, 0.42], [0.42, -0.42], [0.42, 0.42]]) {
-    const stub = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.06), curbMat);
+    const stub = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.04), curbMat);
     stub.position.set(cx, 0.003, cz);
     g.add(stub);
   }
@@ -369,16 +369,16 @@ function createRoadTee(): THREE.Group {
 
   // Curb on the closed side (-X / west) — full length
   const curbMat = whiteLineMat;
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, TILE_SIZE), curbMat);
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, TILE_SIZE), curbMat);
   westCurb.position.set(-0.42, 0.003, 0);
   g.add(westCurb);
 
   // Corner stubs on the open sides
   // NE and SE corners (where N-S road meets E branch)
-  const neStub = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.06), curbMat);
+  const neStub = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.04), curbMat);
   neStub.position.set(0.42, 0.03, -0.42);
   g.add(neStub);
-  const seStub = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.06), curbMat);
+  const seStub = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.04), curbMat);
   seStub.position.set(0.42, 0.03, 0.42);
   g.add(seStub);
 
