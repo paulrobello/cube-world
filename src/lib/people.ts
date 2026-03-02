@@ -28,8 +28,8 @@ export class PeopleManager {
     this.people = [];
 
     for (const { pos, normal } of nonRoadTiles) {
-      if (Math.random() > 0.5) continue; // 50% chance per tile
-      const count = 1 + Math.floor(Math.random() * 2);
+      if (Math.random() > 0.85) continue; // 85% chance per tile
+      const count = 2 + Math.floor(Math.random() * 3);
       for (let i = 0; i < count; i++) {
         const person = this.createPerson(pos, normal);
         this.people.push(person);

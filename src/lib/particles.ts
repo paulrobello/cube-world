@@ -153,13 +153,24 @@ export class ParticleManager {
         this.treePositions[
           Math.floor(Math.random() * this.treePositions.length)
         ];
+      // Face normal = normalized tree position (trees sit on cube surface)
+      const fn = t.clone().normalize();
+      // "Fall" direction is negative face normal (toward cube)
+      const fallSpeed = 0.05 + Math.random() * 0.05;
+      // Lateral drift perpendicular to face normal
+      const perp1 = new THREE.Vector3(1, 0, 0);
+      if (Math.abs(fn.dot(perp1)) > 0.9) perp1.set(0, 1, 0);
+      const tangent1 = new THREE.Vector3().crossVectors(fn, perp1).normalize();
+      const tangent2 = new THREE.Vector3().crossVectors(fn, tangent1).normalize();
+      const drift1 = (Math.random() - 0.5) * 0.15;
+      const drift2 = (Math.random() - 0.5) * 0.15;
       this.leaves.push({
-        x: t.x + (Math.random() - 0.5) * 0.15,
-        y: t.y + 0.12,
-        z: t.z + (Math.random() - 0.5) * 0.15,
-        vx: (Math.random() - 0.5) * 0.15,
-        vy: -0.05 - Math.random() * 0.05,
-        vz: (Math.random() - 0.5) * 0.15,
+        x: t.x + tangent1.x * (Math.random() - 0.5) * 0.15 + fn.x * 0.12,
+        y: t.y + tangent1.y * (Math.random() - 0.5) * 0.15 + fn.y * 0.12,
+        z: t.z + tangent1.z * (Math.random() - 0.5) * 0.15 + fn.z * 0.12,
+        vx: -fn.x * fallSpeed + tangent1.x * drift1 + tangent2.x * drift2,
+        vy: -fn.y * fallSpeed + tangent1.y * drift1 + tangent2.y * drift2,
+        vz: -fn.z * fallSpeed + tangent1.z * drift1 + tangent2.z * drift2,
         life: 3,
         maxLife: 3,
       });
@@ -197,10 +208,12 @@ export class ParticleManager {
     }
     this.tickList(this.fireflies, dt, 0);
 
-    // Leaf drift
+    // Leaf drift (gentle sinusoidal wobble)
     for (const p of this.leaves) {
-      p.vx += Math.sin(p.life * 3) * dt * 0.1;
-      p.vz += Math.cos(p.life * 2.7) * dt * 0.1;
+      const wobble = dt * 0.08;
+      p.vx += Math.sin(p.life * 3) * wobble;
+      p.vy += Math.sin(p.life * 2.7) * wobble;
+      p.vz += Math.cos(p.life * 2.3) * wobble;
     }
     this.tickList(this.leaves, dt, 0);
 
