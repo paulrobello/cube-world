@@ -345,13 +345,20 @@ export class Car {
       }
     }
 
-    const currIdx = this.pathIndex;
+    const currIdx = Math.max(0, Math.min(path.length - 1, this.pathIndex));
     const nextIdx = Math.max(0, Math.min(path.length - 1, this.pathIndex + this.direction));
 
     const currNode = path[currIdx];
     const nextNode = path[nextIdx];
+    if (!currNode || !nextNode) return;
     const currPos = this.nodeToWorldPos(currNode);
     const nextPos = this.nodeToWorldPos(nextNode);
+
+    // Sanity check: car should be near cube surface
+    const distFromCenter = this.mesh.position.length();
+    if (distFromCenter > 3.0) {
+      console.error(`Car flew off! dist=${distFromCenter.toFixed(2)}, pathIdx=${this.pathIndex}, face=${currNode.face}[${currNode.row},${currNode.col}]→${nextNode.face}[${nextNode.row},${nextNode.col}], progress=${this.progress.toFixed(3)}`);
+    }
 
     // Interpolate position
     let targetPos: THREE.Vector3;
