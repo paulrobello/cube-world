@@ -279,25 +279,31 @@ function createRoadTurn(): THREE.Group {
   g.add(westCurb);
 
   // Inner curb arc — thin white quarter circle at the open corner
+  // Inner curb arc — use a single curved shape instead of box segments
   const innerR = 0.04;
-  const innerSegs = 16;
-  for (let i = 0; i < innerSegs; i++) {
-    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
-    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
-    const amid = (a0 + a1) / 2;
-    const segLen = innerR * Math.abs(a1 - a0) * 4.0; // generous overlap for solid continuous arc
-    const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.02, 0.004, Math.max(0.005, segLen)),
-      curbMat
-    );
-    seg.position.set(
-      arcCX + innerR * Math.cos(amid),
-      0.003,
-      arcCZ + innerR * Math.sin(amid)
-    );
-    seg.rotation.y = -(amid - Math.PI / 2);
-    g.add(seg);
+  const arcShape = new THREE.Shape();
+  const outerR = innerR + 0.01; // line thickness
+  const innerRR = innerR - 0.01;
+  // Draw outer arc then inner arc (reverse) to create a ring segment
+  const pts = 16;
+  for (let i = 0; i <= pts; i++) {
+    const angle = Math.PI - (Math.PI / 2) * (i / pts);
+    const x = arcCX + outerR * Math.cos(angle);
+    const y = arcCZ + outerR * Math.sin(angle);
+    if (i === 0) arcShape.moveTo(x, y); else arcShape.lineTo(x, y);
   }
+  for (let i = pts; i >= 0; i--) {
+    const angle = Math.PI - (Math.PI / 2) * (i / pts);
+    arcShape.lineTo(arcCX + innerRR * Math.cos(angle), arcCZ + innerRR * Math.sin(angle));
+  }
+  arcShape.closePath();
+  const arcMesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(arcShape),
+    curbMat
+  );
+  arcMesh.rotation.x = -Math.PI / 2;
+  arcMesh.position.y = 0.003;
+  g.add(arcMesh);
 
   // Arc endpoints connect naturally with adjacent straight road curbs
 
