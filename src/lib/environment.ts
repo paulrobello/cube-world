@@ -287,8 +287,8 @@ export class Environment {
         birds.push(bird);
       }
       const angle = Math.random() * Math.PI * 2;
-      const r = 2.5 + Math.random() * 1.5;
-      const y = 2 + Math.random() * 1.5;
+      const r = 2 + Math.random() * 1;
+      const y = 1.8 + Math.random() * 1;
       flockGroup.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
       this.group.add(flockGroup);
       this.flocks.push({
@@ -313,7 +313,7 @@ export class Environment {
     shape.lineTo(0, 0);
     const geo = new THREE.ShapeGeometry(shape);
     const bird = new THREE.Mesh(geo, mat);
-    bird.scale.setScalar(0.5);
+    bird.scale.setScalar(0.375);
     return bird;
   }
 
