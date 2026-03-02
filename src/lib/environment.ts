@@ -220,7 +220,7 @@ export class Environment {
         orbitAngle: Math.random() * Math.PI * 2,
         orbitSpeed: 0.08 + Math.random() * 0.06,
         orbitTilt: Math.random() * Math.PI * 0.6 - 0.3,
-        orbitR: 12 + Math.random() * 4,
+        orbitR: 5 + Math.random() * 2,
       });
     }
 
@@ -369,7 +369,7 @@ export class Environment {
     this.shootingStarTimer -= dt;
     if (nightFactor > 0.3 && this.shootingStarTimer <= 0 && this.shootingStars.length < 3) {
       this.spawnShootingStar();
-      this.shootingStarTimer = 3 + Math.random() * 8; // every 3-11 seconds
+      this.shootingStarTimer = 1.5 + Math.random() * 3; // every 1.5-4.5 seconds
     }
     for (let i = this.shootingStars.length - 1; i >= 0; i--) {
       const ss = this.shootingStars[i];
@@ -440,7 +440,7 @@ export class Environment {
     // Random start position on the sky sphere
     const theta = Math.random() * Math.PI * 2;
     const phi = Math.PI * 0.15 + Math.random() * Math.PI * 0.35; // upper sky
-    const r = 44;
+    const r = 14;
     const start = new THREE.Vector3(
       r * Math.sin(phi) * Math.cos(theta),
       r * Math.cos(phi),
@@ -455,7 +455,7 @@ export class Environment {
     );
 
     // Elongated mesh for the streak
-    const geo = new THREE.CylinderGeometry(0.03, 0, 1.5, 4);
+    const geo = new THREE.CylinderGeometry(0.08, 0, 2.5, 4);
     const mat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
