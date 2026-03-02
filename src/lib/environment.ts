@@ -30,7 +30,7 @@ export class Environment {
   private satellites: { mesh: THREE.Mesh; orbitAngle: number; orbitSpeed: number; orbitTilt: number; orbitR: number }[] = [];
 
   // Bird flocks
-  private flocks: { group: THREE.Group; center: THREE.Vector3; angle: number; speed: number; birds: THREE.Mesh[] }[] = [];
+  private flocks: { group: THREE.Group; angle: number; speed: number; orbitR: number; tiltX: number; tiltZ: number; birds: THREE.Mesh[] }[] = [];
 
   dayTime = 0;
 
@@ -287,15 +287,19 @@ export class Environment {
         birds.push(bird);
       }
       const angle = Math.random() * Math.PI * 2;
-      const r = 2 + Math.random() * 1;
-      const y = 1.8 + Math.random() * 1;
-      flockGroup.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      const r = 2.2 + Math.random() * 0.8;
+      // Each flock gets a random orbital tilt so they circle different planes around the cube
+      const tiltX = Math.random() * Math.PI * 2;
+      const tiltZ = Math.random() * Math.PI * 2;
+      flockGroup.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
       this.group.add(flockGroup);
       this.flocks.push({
         group: flockGroup,
-        center: new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r),
         angle: angle,
         speed: 0.08 + Math.random() * 0.06,
+        orbitR: r,
+        tiltX,
+        tiltZ,
         birds,
       });
     }
@@ -450,18 +454,35 @@ export class Environment {
     // === Bird flocks (day only) ===
     for (const flock of this.flocks) {
       flock.angle += flock.speed * dt;
-      const r = 2.5 + Math.sin(elapsed * 0.2 + flock.angle) * 0.5;
-      flock.group.position.set(
-        Math.cos(flock.angle) * r,
-        flock.center.y + Math.sin(elapsed * 0.3 + flock.angle * 2) * 0.5,
-        Math.sin(flock.angle) * r
-      );
-      // Face direction of travel
-      flock.group.lookAt(
-        Math.cos(flock.angle + 0.1) * r,
-        flock.group.position.y,
-        Math.sin(flock.angle + 0.1) * r
-      );
+      const a = flock.angle;
+      const r = flock.orbitR + Math.sin(elapsed * 0.2 + a) * 0.3;
+
+      // Orbit in a tilted plane around the cube
+      // Start with a circle in XY, then rotate by tiltX and tiltZ
+      let x = Math.cos(a) * r;
+      let y = Math.sin(a) * r;
+      let z = 0;
+      // Rotate around X axis by tiltX
+      const cosX = Math.cos(flock.tiltX), sinX = Math.sin(flock.tiltX);
+      const y2 = y * cosX - z * sinX;
+      const z2 = y * sinX + z * cosX;
+      y = y2; z = z2;
+      // Rotate around Z axis by tiltZ
+      const cosZ = Math.cos(flock.tiltZ), sinZ = Math.sin(flock.tiltZ);
+      const x3 = x * cosZ - y * sinZ;
+      const y3 = x * sinZ + y * cosZ;
+      x = x3; y = y3;
+
+      flock.group.position.set(x, y, z);
+
+      // Look ahead along orbit for facing direction
+      const aNext = a + 0.1;
+      let nx = Math.cos(aNext) * r, ny = Math.sin(aNext) * r, nz = 0;
+      const ny2 = ny * cosX - nz * sinX; const nz2 = ny * sinX + nz * cosX;
+      ny = ny2; nz = nz2;
+      const nx3 = nx * cosZ - ny * sinZ; const ny3 = nx * sinZ + ny * cosZ;
+      nx = nx3; ny = ny3;
+      flock.group.lookAt(nx, ny, nz);
       // Visibility + wing flapping
       for (const bird of flock.birds) {
         const bmat = bird.material as THREE.MeshBasicMaterial;
