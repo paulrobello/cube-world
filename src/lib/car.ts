@@ -461,6 +461,7 @@ export class Car {
       construction: "🏗️",
       cemetery: "🪦",
       school: "🏫",
+      golf: "⛳",
     };
     const usedTiles = new Set<string>();
 

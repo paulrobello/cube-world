@@ -6,7 +6,7 @@ interface PathNode {
   col: number;
 }
 
-const SCENERY_TYPES = ["grass", "trees", "building", "pond", "park", "farm", "garden", "construction", "cemetery", "school"] as const;
+const SCENERY_TYPES = ["grass", "trees", "building", "pond", "park", "farm", "garden", "construction", "cemetery", "school", "golf"] as const;
 
 /**
  * Generate a road path that snakes across the cube faces.
@@ -456,7 +456,7 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
   const faces: FaceId[] = ["top", "bottom", "front", "back", "left", "right"];
   const grids: Record<FaceId, FaceGrid> = {} as any;
 
-  const NON_POND_SCENERY: TileType[] = ["grass", "trees", "building", "park", "farm", "garden", "construction", "cemetery", "school"];
+  const NON_POND_SCENERY: TileType[] = ["grass", "trees", "building", "park", "farm", "garden", "construction", "cemetery", "school", "golf"];
 
   for (const f of faces) {
     grids[f] = [];
@@ -484,8 +484,10 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
           type = "construction";
         } else if (roll < 0.94) {
           type = "cemetery";
-        } else {
+        } else if (roll < 0.97) {
           type = "school";
+        } else {
+          type = "golf";
         }
         grids[f][r][c] = { type, rotation: 0 };
       }

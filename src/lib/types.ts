@@ -16,7 +16,8 @@ export type TileType =
   | "garden"
   | "construction"
   | "cemetery"
-  | "school";
+  | "school"
+  | "golf";
 
 /** A single tile on a face grid */
 export interface Tile {

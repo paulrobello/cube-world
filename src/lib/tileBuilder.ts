@@ -98,6 +98,9 @@ export function buildTileMesh(tile: Tile): THREE.Group {
     case "school":
       group.add(createSchool());
       break;
+    case "golf":
+      group.add(createGolf());
+      break;
   }
 
   group.userData.tileType = tile.type;
@@ -2645,6 +2648,94 @@ function createSchool(): THREE.Group {
 
   // Playground area (front yard) — reuse park playground style
   addPlayground(g, 0, 0.3);
+
+  return g;
+}
+
+// =====================================================================
+// GOLF COURSE TILE — single hole
+// =====================================================================
+function createGolf(): THREE.Group {
+  const g = new THREE.Group();
+
+  // Light green fairway base
+  g.add(createBasePlane(0x5aaa5a));
+
+  // Darker rough patches around edges
+  const roughMat = new THREE.MeshLambertMaterial({ color: 0x3a7a3a });
+  for (let i = 0; i < 6; i++) {
+    const rx = (Math.random() - 0.5) * 0.9;
+    const rz = (Math.random() - 0.5) * 0.9;
+    const rSize = 0.08 + Math.random() * 0.1;
+    const rough = new THREE.Mesh(new THREE.CircleGeometry(rSize, 8), roughMat);
+    rough.rotation.x = -Math.PI / 2;
+    rough.position.set(rx, 0.001, rz);
+    g.add(rough);
+  }
+
+  // Putting green (lighter circle)
+  const greenMat = new THREE.MeshLambertMaterial({ color: 0x66cc66 });
+  const green = new THREE.Mesh(new THREE.CircleGeometry(0.15, 16), greenMat);
+  green.rotation.x = -Math.PI / 2;
+  green.position.set(0.05, 0.002, 0.05);
+  g.add(green);
+
+  // Hole (dark circle)
+  const holeMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.015, 8), holeMat);
+  hole.rotation.x = -Math.PI / 2;
+  hole.position.set(0.05, 0.003, 0.05);
+  g.add(hole);
+
+  // Flag pin
+  const pinMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.15, 4), pinMat);
+  pin.position.set(0.05, 0.075, 0.05);
+  g.add(pin);
+
+  // Flag (red triangle)
+  const flagShape = new THREE.Shape();
+  flagShape.moveTo(0, 0);
+  flagShape.lineTo(0.04, 0.015);
+  flagShape.lineTo(0, 0.03);
+  flagShape.lineTo(0, 0);
+  const flagGeo = new THREE.ShapeGeometry(flagShape);
+  const flagMat = new THREE.MeshLambertMaterial({ color: 0xdd2222, side: THREE.DoubleSide });
+  const flag = new THREE.Mesh(flagGeo, flagMat);
+  flag.position.set(0.05, 0.12, 0.05);
+  g.add(flag);
+
+  // Sand bunker (tan oval)
+  const sandMat = new THREE.MeshLambertMaterial({ color: 0xddcc88 });
+  const bunker = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), sandMat);
+  bunker.rotation.x = -Math.PI / 2;
+  bunker.scale.set(1.3, 1, 0.8);
+  bunker.position.set(-0.2, 0.002, 0.15);
+  g.add(bunker);
+
+  // Small water hazard
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2266aa, clearcoat: 1.0, roughness: 0.1,
+    transparent: true, opacity: 0.7,
+  });
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.06, 10), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(-0.25, 0.002, -0.2);
+  g.add(water);
+
+  // A couple of trees along the edge
+  for (const [tx, tz] of [[0.35, -0.3], [-0.35, 0.3]] as [number, number][]) {
+    const tree = createDeciduousTree(false);
+    tree.scale.setScalar(0.3 + Math.random() * 0.15);
+    tree.position.set(tx, 0, tz);
+    g.add(tree);
+  }
+
+  // Golf ball on fairway
+  const ballMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), ballMat);
+  ball.position.set(-0.1, 0.008, -0.1);
+  g.add(ball);
 
   return g;
 }
