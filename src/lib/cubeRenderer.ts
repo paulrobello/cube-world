@@ -68,10 +68,15 @@ export class CubeRenderer {
             };
             // Building front faces -Z in local space (north = row-1)
             // rotation applied as: group.rotation.y = -deg2rad(rotation)
-            if (isRoad(row - 1, col)) tile.rotation = 0;        // north (-Z) — default
-            else if (isRoad(row + 1, col)) tile.rotation = 180;  // south (+Z)
-            else if (isRoad(row, col + 1)) tile.rotation = 90;   // east (+X)
-            else if (isRoad(row, col - 1)) tile.rotation = 270;  // west (-X)
+            const roadN = isRoad(row - 1, col);
+            const roadS = isRoad(row + 1, col);
+            const roadE = isRoad(row, col + 1);
+            const roadW = isRoad(row, col - 1);
+            if (roadN) tile.rotation = 0;
+            else if (roadS) tile.rotation = 180;
+            else if (roadE) tile.rotation = 90;
+            else if (roadW) tile.rotation = 270;
+            console.log(`[orient] ${faceId}[${row},${col}] ${tile.type} → N:${roadN} S:${roadS} E:${roadE} W:${roadW} → rot=${tile.rotation}`);
           }
 
           const mesh = buildTileMesh(tile);
