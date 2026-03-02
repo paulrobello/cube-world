@@ -40,8 +40,16 @@ export class CameraController {
 
   private updateFollow(carPos: THREE.Vector3, dist: number, faceNormal: THREE.Vector3, travelDir: THREE.Vector3): void {
     // Smoothly track vectors with simple lerp + normalize (safe, no quaternion edge cases)
-    this._followUp.lerp(faceNormal, 0.03).normalize();
-    this._followTravelDir.lerp(travelDir, 0.03).normalize();
+    // Cap angular change per frame for up vector and travel dir
+    const maxAngle = 0.02; // radians per frame (~1.1°)
+    const slerpClamped = (from: THREE.Vector3, to: THREE.Vector3, limit: number) => {
+      const angle = from.angleTo(to);
+      if (angle < 0.001) return;
+      const t = Math.min(limit / angle, 1.0);
+      from.lerp(to, t).normalize();
+    };
+    slerpClamped(this._followUp, faceNormal, maxAngle);
+    slerpClamped(this._followTravelDir, travelDir, maxAngle);
 
     if (carPos.lengthSq() > 0.01) {
       // Target: behind car, raised along face normal
@@ -66,7 +74,11 @@ export class CameraController {
     }
 
     this.camera.up.copy(this._followUp);
+    // Smooth look rotation via quaternion slerp
+    const prevQuat = this.camera.quaternion.clone();
     this.camera.lookAt(0, 0, 0);
+    const targetQuat = this.camera.quaternion.clone();
+    this.camera.quaternion.copy(prevQuat).slerp(targetQuat, 0.08);
   }
 
   private updateTopDown(carPos: THREE.Vector3, dist: number, travelDir: THREE.Vector3): void {
