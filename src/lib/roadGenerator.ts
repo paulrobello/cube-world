@@ -202,7 +202,7 @@ const ADJACENCY: Record<FaceId, Record<Dir, AdjEntry>> = {
     // When looking at back face from outside (-Z direction), its top-left is similar to top's north edge.
     // With back euler (-PI/2,0,0): row increases → Y increases (downward in world from outside).
     // Top going north at col c: enters back at row=0, col=c (same col since both have X=X)
-    north: { face: "back", transform: (_, c) => [0, c], continueDir: "south" },
+    north: { face: "back", transform: (_, c) => [2, c], continueDir: "north" },
     // Top row=2 (local z=+1) → meets FRONT face (z=+1.5)
     // Front euler (PI/2,0,0): local(c-1, 0, r-1) → world(c-1, -(r-1)... wait
     // Front: euler(PI/2,0,0) rotates Y→Z, Z→-Y? No, let me recalculate.
@@ -319,8 +319,10 @@ const ADJACENCY: Record<FaceId, Record<Dir, AdjEntry>> = {
     //
     // Actually, scrap the manual approach. Let me just compute it programmatically.
 
-    east: { face: "right", transform: (r, _) => [r, 0], continueDir: "east" },
-    west: { face: "left", transform: (r, _) => [r, 2], continueDir: "west" },
+    // front(r,2) → right[2, r] — front's right edge meets right's south edge
+    east: { face: "right", transform: (r, _) => [2, r], continueDir: "north" },
+    // front(r,0) → left[2, 2-r] — front's left edge meets left's south edge
+    west: { face: "left", transform: (r, _) => [2, 2 - r], continueDir: "north" },
   },
 
   back: {
@@ -355,8 +357,10 @@ const ADJACENCY: Record<FaceId, Record<Dir, AdjEntry>> = {
     // So back(r=2, c) → top(r=0, c)
     south: { face: "top", transform: (_, c) => [0, c], continueDir: "south" },
 
-    east: { face: "right", transform: (r, _) => [r, 2], continueDir: "west" },
-    west: { face: "left", transform: (r, _) => [r, 0], continueDir: "east" },
+    // back(r,2) → right[0, 2-r] — back's right edge meets right's north edge
+    east: { face: "right", transform: (r, _) => [0, 2 - r], continueDir: "south" },
+    // back(r,0) → left[0, r] — back's left edge meets left's north edge
+    west: { face: "left", transform: (r, _) => [0, r], continueDir: "south" },
   },
 
   right: {
