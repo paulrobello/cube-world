@@ -2715,22 +2715,45 @@ function createGolf(): THREE.Group {
   flag.position.set(0.05, 0.1, 0.05);
   g.add(flag);
 
-  // Sand bunker (tan oval)
-  const sandMat = new THREE.MeshLambertMaterial({ color: 0xddcc88 });
-  const bunker = new THREE.Mesh(new THREE.CircleGeometry(0.05, 10), sandMat);
-  bunker.rotation.x = -Math.PI / 2;
-  bunker.scale.set(1.3, 1, 0.8);
-  bunker.position.set(-0.15, 0.002, 0.1);
-  g.add(bunker);
+  // Sand bunker — recessed with raised lip
+  const bunkerX = -0.15, bunkerZ = 0.1;
+  // Lip (raised edge)
+  const lipMat = new THREE.MeshLambertMaterial({ color: 0x5a9a5a });
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.015, 12), lipMat);
+  lip.position.set(bunkerX, 0.007, bunkerZ);
+  g.add(lip);
+  // Sand fill (slightly lower)
+  const sandMat = new THREE.MeshLambertMaterial({ color: 0xddcc88, });
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.008, 12), sandMat);
+  sand.position.set(bunkerX, 0.004, bunkerZ);
+  g.add(sand);
+  // Sand texture bumps
+  for (let i = 0; i < 5; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.random() * 0.04;
+    const bump = new THREE.Mesh(
+      new THREE.SphereGeometry(0.008 + Math.random() * 0.006, 5, 3, 0, Math.PI * 2, 0, Math.PI / 2),
+      sandMat
+    );
+    bump.position.set(bunkerX + Math.cos(a) * r, 0.008, bunkerZ + Math.sin(a) * r);
+    g.add(bump);
+  }
 
-  // Small water hazard
+  // Water hazard — like a mini pond
+  const waterX = -0.2, waterZ = -0.15;
+  // Shore ring
+  const shoreMat = new THREE.MeshLambertMaterial({ color: 0x6a8a5a });
+  const shore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.012, 12), shoreMat);
+  shore.position.set(waterX, 0.006, waterZ);
+  g.add(shore);
+  // Water surface
   const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0x2266aa, clearcoat: 1.0, roughness: 0.1,
-    transparent: true, opacity: 0.7,
+    color: 0x2266aa, clearcoat: 1.0, roughness: 0.05,
+    metalness: 0.15, transparent: true, opacity: 0.8,
   });
-  const water = new THREE.Mesh(new THREE.CircleGeometry(0.04, 10), waterMat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(-0.2, 0.002, -0.15);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 12), waterMat);
+  water.position.set(waterX, 0.007, waterZ);
+  pondMeshes.push(water);
   g.add(water);
 
   // A couple of small trees near edges
