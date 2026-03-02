@@ -269,13 +269,13 @@ function createRoadTurn(): THREE.Group {
   const curbMat = whiteLineMat;
 
   // Outer curbs — full length on both closed edges
-  // South curb (+Z edge): from west curb (-0.46) to tile edge (+0.50)
-  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.004, 0.02), curbMat);
-  southCurb.position.set(0.03, 0.003, 0.46);
+  // South curb (+Z edge): full tile width
+  const southCurb = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.004, 0.02), curbMat);
+  southCurb.position.set(0, 0.003, 0.46);
   g.add(southCurb);
-  // West curb (-X edge): from tile edge (-0.50) to south curb (+0.46)
-  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.98), curbMat);
-  westCurb.position.set(-0.46, 0.003, -0.03);
+  // West curb (-X edge): full tile height
+  const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, TILE_SIZE), curbMat);
+  westCurb.position.set(-0.46, 0.003, 0);
   g.add(westCurb);
 
   // Inner curb arc removed — clean look without inner corner marking
