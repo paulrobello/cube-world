@@ -285,7 +285,7 @@ function createRoadTurn(): THREE.Group {
     const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
     const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
-    const segLen = innerR * Math.abs(a1 - a0) * 1.15; // slight overlap to avoid gaps
+    const segLen = innerR * Math.abs(a1 - a0) * 2.5; // wide enough to form continuous arc
     const seg = new THREE.Mesh(
       new THREE.BoxGeometry(0.02, 0.004, Math.max(0.005, segLen)),
       curbMat
