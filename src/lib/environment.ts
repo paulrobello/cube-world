@@ -206,17 +206,52 @@ export class Environment {
     // === Satellites (1-2) ===
     const satCount = 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < satCount; i++) {
-      const satMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.06, 4, 4),
-        new THREE.MeshBasicMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0,
-        })
-      );
-      this.group.add(satMesh);
+      const satGroup = new THREE.Group();
+
+      // Main body (gold foil box)
+      const bodyMat = new THREE.MeshBasicMaterial({ color: 0xccaa44, transparent: true, opacity: 0 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.04), bodyMat);
+      satGroup.add(body);
+
+      // Solar panels (blue, reflective)
+      const panelMat = new THREE.MeshBasicMaterial({ color: 0x2244aa, transparent: true, opacity: 0 });
+      const panelGeo = new THREE.BoxGeometry(0.12, 0.002, 0.05);
+      const panelL = new THREE.Mesh(panelGeo, panelMat);
+      panelL.position.set(-0.09, 0, 0);
+      satGroup.add(panelL);
+      const panelR = new THREE.Mesh(panelGeo, panelMat);
+      panelR.position.set(0.09, 0, 0);
+      satGroup.add(panelR);
+
+      // Panel frame struts
+      const strutMat = new THREE.MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0 });
+      const strutGeo = new THREE.BoxGeometry(0.06, 0.003, 0.003);
+      const strutL = new THREE.Mesh(strutGeo, strutMat);
+      strutL.position.set(-0.06, 0, 0);
+      satGroup.add(strutL);
+      const strutR = new THREE.Mesh(strutGeo, strutMat);
+      strutR.position.set(0.06, 0, 0);
+      satGroup.add(strutR);
+
+      // Antenna dish
+      const dishMat = new THREE.MeshBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0 });
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.025, 6), dishMat);
+      dish.position.set(0, 0.03, 0);
+      satGroup.add(dish);
+
+      // Small blinking light (red)
+      const blinkMat = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0 });
+      const blink = new THREE.Mesh(new THREE.SphereGeometry(0.006, 4, 4), blinkMat);
+      blink.position.set(0, -0.025, 0);
+      blink.userData.isBlink = true;
+      satGroup.add(blink);
+
+      // Store all materials for opacity animation
+      satGroup.userData.allMats = [bodyMat, panelMat, strutMat, dishMat, blinkMat];
+
+      this.group.add(satGroup);
       this.satellites.push({
-        mesh: satMesh,
+        mesh: satGroup as any,
         orbitAngle: Math.random() * Math.PI * 2,
         orbitSpeed: 0.08 + Math.random() * 0.06,
         orbitTilt: Math.random() * Math.PI * 0.6 - 0.3,
@@ -394,8 +429,22 @@ export class Environment {
         Math.sin(a) * sat.orbitR * Math.cos(sat.orbitTilt),
         Math.sin(a) * sat.orbitR * Math.sin(sat.orbitTilt)
       );
-      const satMat = sat.mesh.material as THREE.MeshBasicMaterial;
-      satMat.opacity = nightFactor > 0.3 ? nightFactor * 0.8 : 0;
+      // Rotate satellite to face direction of travel + slow tumble
+      sat.mesh.rotation.y = a;
+      sat.mesh.rotation.x = elapsed * 0.2;
+
+      const satOpacity = nightFactor > 0.3 ? nightFactor * 0.8 : 0;
+      const mats = sat.mesh.userData.allMats as THREE.MeshBasicMaterial[] | undefined;
+      if (mats) {
+        for (const m of mats) {
+          m.opacity = satOpacity;
+        }
+        // Blink the red light
+        const blinkMat = mats[mats.length - 1];
+        blinkMat.opacity = satOpacity > 0 ? (Math.sin(elapsed * 4) > 0.3 ? satOpacity : 0) : 0;
+      } else {
+        (sat.mesh as any).material.opacity = satOpacity;
+      }
     }
 
     // === Bird flocks (day only) ===
