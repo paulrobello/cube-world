@@ -361,7 +361,7 @@ export class Car {
     } else {
       const r = currPos.length();
       // Ease the radius inflation: 0 at endpoints, peak at midpoint (smooth sine curve)
-      const inflationFactor = 1 + 0.08 * Math.sin(this.progress * Math.PI);
+      const inflationFactor = 1 + 0.02 * Math.sin(this.progress * Math.PI);
       const rInflated = r * inflationFactor;
       const a = currPos.clone().normalize();
       const b = nextPos.clone().normalize();
@@ -391,12 +391,6 @@ export class Car {
     }
 
     this.mesh.position.copy(targetPos);
-
-    // Sanity check after position is set
-    const distFromCenter = targetPos.length();
-    if (distFromCenter > 2.8 || distFromCenter < 1.0) {
-      console.error(`Car off-surface! dist=${distFromCenter.toFixed(2)}, pathIdx=${this.pathIndex}/${path.length}, dir=${this.direction}, face=${currNode.face}[${currNode.row},${currNode.col}]→${nextNode.face}[${nextNode.row},${nextNode.col}], progress=${this.progress.toFixed(3)}, pos=(${targetPos.x.toFixed(2)},${targetPos.y.toFixed(2)},${targetPos.z.toFixed(2)}), currPos=(${currPos.x.toFixed(2)},${currPos.y.toFixed(2)},${currPos.z.toFixed(2)}), nextPos=(${nextPos.x.toFixed(2)},${nextPos.y.toFixed(2)},${nextPos.z.toFixed(2)})`);
-    }
 
     // Orientation: align car's Y to face normal
     const baseQuat = new THREE.Quaternion().setFromUnitVectors(

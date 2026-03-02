@@ -82,23 +82,7 @@ export function generateRoadPath(): PathNode[] {
     dir = chosen.dir;
   }
 
-  // Debug: log path and validate adjacency
-  console.log("Road path:", path.map((n, i) => `${i}:${n.face}[${n.row},${n.col}]`).join(" → "));
-  for (let i = 0; i < path.length - 1; i++) {
-    const a = path[i], b = path[i + 1];
-    if (a.face === b.face) {
-      const dr = Math.abs(a.row - b.row), dc = Math.abs(a.col - b.col);
-      if (dr + dc !== 1) console.error(`BAD SAME-FACE: ${i}→${i+1}: ${a.face}[${a.row},${a.col}]→[${b.row},${b.col}]`);
-    } else {
-      // Cross-face: verify step() from a leads to b
-      let found = false;
-      for (const d of ["north","south","east","west"] as Dir[]) {
-        const s = step(a.face, a.row, a.col, d);
-        if (s && s.face === b.face && s.row === b.row && s.col === b.col) { found = true; break; }
-      }
-      if (!found) console.error(`BAD CROSS-FACE: ${i}→${i+1}: ${a.face}[${a.row},${a.col}]→${b.face}[${b.row},${b.col}]`);
-    }
-  }
+  console.log("Road path length:", path.length);
 
   return path;
 }
