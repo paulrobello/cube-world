@@ -279,7 +279,7 @@ function createRoadTurn(): THREE.Group {
   g.add(westCurb);
 
   // Inner curb arc — thin white quarter circle at the open corner
-  const innerR = 0.10;
+  const innerR = 0.04;
   const innerSegs = 16;
   for (let i = 0; i < innerSegs; i++) {
     const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
