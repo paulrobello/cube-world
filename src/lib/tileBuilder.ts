@@ -1177,6 +1177,12 @@ function createHouse(g: THREE.Group): void {
     const cap = new THREE.Mesh(capGeo, chimMat);
     cap.position.set(chimX, h + roofH * 0.5 + chimH + 0.004, chimney.position.z);
     g.add(cap);
+    // Dark flue opening on top of chimney
+    const flueGeo = new THREE.PlaneGeometry(chimW * 0.65, chimW * 0.65);
+    const flue = new THREE.Mesh(flueGeo, new THREE.MeshLambertMaterial({ color: 0x111111 }));
+    flue.rotation.x = -Math.PI / 2;
+    flue.position.set(chimX, h + roofH * 0.5 + chimH + 0.009, chimney.position.z);
+    g.add(flue);
   }
 
   // Door — varied styles
