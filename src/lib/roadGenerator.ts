@@ -27,37 +27,51 @@ export function generateRoadPath(): PathNode[] {
 
   const maxSteps = 22;
 
+  // Track how many tiles per face to encourage spreading
+  const faceTileCount: Record<string, number> = {};
+  const MAX_PER_FACE = 5; // soft cap — prefer leaving a face before filling it
+
   for (let i = 0; i < maxSteps; i++) {
     const key = `${face}-${row}-${col}`;
     if (visited.has(key)) break;
     visited.add(key);
     path.push({ face, row, col });
+    faceTileCount[face] = (faceTileCount[face] || 0) + 1;
 
-    // Try to continue in current direction
-    const next = step(face, row, col, dir);
-    if (next && !visited.has(`${next.face}-${next.row}-${next.col}`)) {
-      face = next.face;
-      row = next.row;
-      col = next.col;
-      dir = next.dir;
-      continue;
-    }
-
-    // Try turning (prefer to snake)
-    const turns = getAlternateDirections(dir);
-    let moved = false;
-    for (const tryDir of turns) {
-      const alt = step(face, row, col, tryDir);
-      if (alt && !visited.has(`${alt.face}-${alt.row}-${alt.col}`)) {
-        face = alt.face;
-        row = alt.row;
-        col = alt.col;
-        dir = alt.dir;
-        moved = true;
-        break;
+    // Collect all valid next moves
+    const candidates: { face: FaceId; row: number; col: number; dir: Dir; crossesFace: boolean }[] = [];
+    const allDirsLocal: Dir[] = [dir, ...getAlternateDirections(dir)];
+    for (const tryDir of allDirsLocal) {
+      const next = step(face, row, col, tryDir);
+      if (next && !visited.has(`${next.face}-${next.row}-${next.col}`)) {
+        candidates.push({ ...next, crossesFace: next.face !== face });
       }
     }
-    if (!moved) break;
+
+    if (candidates.length === 0) break;
+
+    // Prefer cross-face moves when current face is getting crowded
+    const currentCount = faceTileCount[face] || 0;
+    const crossFace = candidates.filter(c => c.crossesFace);
+    const sameFace = candidates.filter(c => !c.crossesFace);
+
+    let chosen: (typeof candidates)[0];
+
+    if (crossFace.length > 0 && (currentCount >= MAX_PER_FACE || Math.random() < 0.3)) {
+      // Prefer crossing to a new face
+      chosen = crossFace[Math.floor(Math.random() * crossFace.length)];
+    } else if (sameFace.length > 0) {
+      // Stay on same face — prefer continuing straight (first candidate is current dir)
+      const straight = sameFace.find(c => c.dir === dir || (c.face === face));
+      chosen = straight || sameFace[Math.floor(Math.random() * sameFace.length)];
+    } else {
+      chosen = crossFace[Math.floor(Math.random() * crossFace.length)];
+    }
+
+    face = chosen.face;
+    row = chosen.row;
+    col = chosen.col;
+    dir = chosen.dir;
   }
 
   return path;
