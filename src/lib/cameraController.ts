@@ -34,27 +34,27 @@ export class CameraController {
     }
   }
 
+  private _followUp = new THREE.Vector3(0, 1, 0);
+
   private updateFollow(carPos: THREE.Vector3, dist: number, faceNormal: THREE.Vector3): void {
+    // Smoothly track the face normal for the up vector
+    this._followUp.lerp(faceNormal, 0.04).normalize();
+
     if (carPos.lengthSq() > 0.01) {
       const carDir = carPos.clone().normalize();
-      // Offset camera along face normal instead of fixed Y
-      const targetDir = carDir
+      // Camera sits behind/above the car: offset along face normal
+      const targetCamPos = carDir
         .clone()
-        .add(faceNormal.clone().multiplyScalar(0.4))
-        .normalize();
-      const targetCamPos = targetDir.multiplyScalar(dist);
-      this.camera.position.lerp(targetCamPos, 0.015);
+        .add(this._followUp.clone().multiplyScalar(0.5))
+        .normalize()
+        .multiplyScalar(dist);
+      this.camera.position.lerp(targetCamPos, 0.03);
+      // Keep on sphere
       this.camera.position.normalize().multiplyScalar(dist);
     }
-    // Slerp the up vector using face normal to avoid sudden flips
-    const targetUp = faceNormal.clone();
-    this.camera.up.lerp(targetUp, 0.02).normalize();
 
-    // Smooth look direction via quaternion slerp instead of instant lookAt
-    const dummy = this.camera.clone();
-    dummy.up.copy(this.camera.up);
-    dummy.lookAt(0, 0, 0);
-    this.camera.quaternion.slerp(dummy.quaternion, 0.03);
+    this.camera.up.copy(this._followUp);
+    this.camera.lookAt(0, 0, 0);
   }
 
   private updateTopDown(carPos: THREE.Vector3, dist: number, travelDir: THREE.Vector3): void {
