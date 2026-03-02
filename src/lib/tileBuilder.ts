@@ -171,6 +171,136 @@ function createBasePlane(color: number, rough = false): THREE.Mesh {
   return mesh;
 }
 
+// ==================== DECORATIVE HELPERS ====================
+
+function addStopSign(g: THREE.Group, x: number, z: number): void {
+  // Pole
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4),
+    new THREE.MeshLambertMaterial({ color: 0x888888 })
+  );
+  pole.position.set(x, 0.06, z);
+  g.add(pole);
+  // Octagonal sign
+  const sign = new THREE.Mesh(
+    new THREE.CircleGeometry(0.018, 8),
+    new THREE.MeshLambertMaterial({ color: 0xcc2222, side: THREE.DoubleSide })
+  );
+  sign.position.set(x, 0.12, z);
+  sign.rotation.y = Math.random() * Math.PI;
+  g.add(sign);
+  // White border
+  const border = new THREE.Mesh(
+    new THREE.RingGeometry(0.014, 0.018, 8),
+    new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  );
+  border.position.copy(sign.position);
+  border.position.z += 0.001;
+  border.rotation.y = sign.rotation.y;
+  g.add(border);
+}
+
+function addTrashCan(g: THREE.Group, x: number, z: number): void {
+  // Dark green/gray bin
+  const color = Math.random() > 0.5 ? 0x335533 : 0x555555;
+  const can = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.01, 0.035, 6),
+    new THREE.MeshLambertMaterial({ color })
+  );
+  can.position.set(x, 0.0175, z);
+  g.add(can);
+  // Lid
+  const lid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.014, 0.014, 0.004, 6),
+    new THREE.MeshLambertMaterial({ color: color + 0x111111 })
+  );
+  lid.position.set(x, 0.037, z);
+  g.add(lid);
+}
+
+function addBirdBath(g: THREE.Group, x: number, z: number): void {
+  // Pedestal
+  const pedestal = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.008, 0.012, 0.05, 6),
+    new THREE.MeshLambertMaterial({ color: 0xaaaaaa })
+  );
+  pedestal.position.set(x, 0.025, z);
+  g.add(pedestal);
+  // Basin
+  const basin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.015, 0.01, 8),
+    new THREE.MeshLambertMaterial({ color: 0x999999 })
+  );
+  basin.position.set(x, 0.055, z);
+  g.add(basin);
+  // Water
+  const water = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 0.003, 8),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x4488cc, clearcoat: 1.0, roughness: 0.05,
+      transparent: true, opacity: 0.7
+    })
+  );
+  water.position.set(x, 0.058, z);
+  g.add(water);
+}
+
+function addClothesline(g: THREE.Group, x1: number, z1: number, x2: number, z2: number): void {
+  // Two poles
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  for (const [px, pz] of [[x1, z1], [x2, z2]]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 4), poleMat);
+    pole.position.set(px, 0.05, pz);
+    g.add(pole);
+  }
+  // Line (thin box between poles)
+  const dx = x2 - x1, dz = z2 - z1;
+  const len = Math.sqrt(dx * dx + dz * dz);
+  const line = new THREE.Mesh(
+    new THREE.BoxGeometry(len, 0.002, 0.002),
+    new THREE.MeshLambertMaterial({ color: 0xcccccc })
+  );
+  line.position.set((x1 + x2) / 2, 0.095, (z1 + z2) / 2);
+  line.rotation.y = Math.atan2(dz, dx);
+  g.add(line);
+  // Hanging clothes (colored rectangles)
+  const clothColors = [0xcc4444, 0x4444cc, 0xffffff, 0x44cc44, 0xcccc44, 0xff88cc];
+  const clothCount = 2 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < clothCount; i++) {
+    const t = (i + 0.5) / clothCount;
+    const cx = x1 + dx * t;
+    const cz = z1 + dz * t;
+    const cloth = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.015 + Math.random() * 0.01, 0.02 + Math.random() * 0.015),
+      new THREE.MeshLambertMaterial({
+        color: clothColors[Math.floor(Math.random() * clothColors.length)],
+        side: THREE.DoubleSide
+      })
+    );
+    cloth.position.set(cx, 0.08, cz);
+    cloth.rotation.y = Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.3;
+    g.add(cloth);
+  }
+}
+
+function addStreetSign(g: THREE.Group, x: number, z: number): void {
+  // Pole
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.004, 0.004, 0.14, 4),
+    new THREE.MeshLambertMaterial({ color: 0x888888 })
+  );
+  pole.position.set(x, 0.07, z);
+  g.add(pole);
+  // Sign plate
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.015, 0.003),
+    new THREE.MeshLambertMaterial({ color: 0x336633 })
+  );
+  sign.position.set(x, 0.13, z);
+  sign.rotation.y = Math.random() * Math.PI;
+  g.add(sign);
+}
+
 // ==================== ROAD TILES ====================
 
 function addStreetLight(g: THREE.Group, x: number, z: number, armAngle = 0): void {
@@ -338,6 +468,10 @@ function createRoadCross(): THREE.Group {
     stub.position.set(cx, 0.003, cz);
     g.add(stub);
   }
+
+  // Stop sign at random corner
+  addStopSign(g, Math.random() > 0.5 ? -0.42 : 0.42, Math.random() > 0.5 ? -0.42 : 0.42);
+
   return g;
 }
 
@@ -401,6 +535,9 @@ function createRoadTee(): THREE.Group {
   stopLineS.rotation.x = -Math.PI / 2;
   stopLineS.position.set(0, 0.004, 0.35);
   g.add(stopLineS);
+
+  // Street sign at closed corner
+  addStreetSign(g, -0.40, Math.random() > 0.5 ? -0.40 : 0.40);
 
   return g;
 }
@@ -1325,6 +1462,18 @@ function createHouse(g: THREE.Group): void {
     g.add(mb);
   }
 
+  // Trash can by the curb (40% chance)
+  if (Math.random() < 0.4) {
+    const tcX = (Math.random() - 0.5) * 0.3;
+    addTrashCan(g, tcX, 0.44);
+  }
+
+  // Clothesline in backyard (25% chance)
+  if (Math.random() < 0.25) {
+    const clx = (Math.random() - 0.5) * 0.2;
+    addClothesline(g, clx - 0.1, -0.35, clx + 0.1, -0.35);
+  }
+
   // === NEW FEATURES ===
 
   // Shutters on front windows (match roof color)
@@ -1841,6 +1990,11 @@ function createPark(): THREE.Group {
   // Street light
   if (Math.random() > 0.5) {
     addStreetLight(g, -0.38, (Math.random() - 0.5) * 0.3);
+  }
+
+  // Bird bath (35% chance)
+  if (Math.random() < 0.35) {
+    addBirdBath(g, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3);
   }
 
   return g;
@@ -2409,6 +2563,11 @@ function createGarden(): THREE.Group {
     const pathMesh = new THREE.Mesh(pathGeo, pathMat);
     pathMesh.position.set(px / 2, 0.008, pz / 2);
     g.add(pathMesh);
+  }
+
+  // Bird bath (30% chance)
+  if (Math.random() < 0.3) {
+    addBirdBath(g, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2);
   }
 
   return g;
