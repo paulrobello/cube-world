@@ -354,12 +354,6 @@ export class Car {
     const currPos = this.nodeToWorldPos(currNode);
     const nextPos = this.nodeToWorldPos(nextNode);
 
-    // Sanity check: car should be near cube surface (HALF=1.5, max diagonal ~2.6)
-    const distFromCenter = this.mesh.position.length();
-    if (distFromCenter > 2.8 || distFromCenter < 1.0) {
-      console.error(`Car off-surface! dist=${distFromCenter.toFixed(2)}, pathIdx=${this.pathIndex}/${path.length}, dir=${this.direction}, face=${currNode.face}[${currNode.row},${currNode.col}]→${nextNode.face}[${nextNode.row},${nextNode.col}], progress=${this.progress.toFixed(3)}, pos=(${this.mesh.position.x.toFixed(2)},${this.mesh.position.y.toFixed(2)},${this.mesh.position.z.toFixed(2)})`);
-    }
-
     // Interpolate position
     let targetPos: THREE.Vector3;
     if (currNode.face === nextNode.face) {
@@ -397,6 +391,12 @@ export class Car {
     }
 
     this.mesh.position.copy(targetPos);
+
+    // Sanity check after position is set
+    const distFromCenter = targetPos.length();
+    if (distFromCenter > 2.8 || distFromCenter < 1.0) {
+      console.error(`Car off-surface! dist=${distFromCenter.toFixed(2)}, pathIdx=${this.pathIndex}/${path.length}, dir=${this.direction}, face=${currNode.face}[${currNode.row},${currNode.col}]→${nextNode.face}[${nextNode.row},${nextNode.col}], progress=${this.progress.toFixed(3)}, pos=(${targetPos.x.toFixed(2)},${targetPos.y.toFixed(2)},${targetPos.z.toFixed(2)}), currPos=(${currPos.x.toFixed(2)},${currPos.y.toFixed(2)},${currPos.z.toFixed(2)}), nextPos=(${nextPos.x.toFixed(2)},${nextPos.y.toFixed(2)},${nextPos.z.toFixed(2)})`);
+    }
 
     // Orientation: align car's Y to face normal
     const baseQuat = new THREE.Quaternion().setFromUnitVectors(
