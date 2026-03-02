@@ -413,10 +413,10 @@ function createGrassBlade(): THREE.Mesh {
   // Thin tapered triangle blade
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.lineTo(0.004, 0);
-  shape.lineTo(0.001, 0.017 + Math.random() * 0.014);
-  shape.lineTo(-0.001, 0.017 + Math.random() * 0.014);
-  shape.lineTo(-0.004, 0);
+  shape.lineTo(0.003, 0);
+  shape.lineTo(0.001, 0.008 + Math.random() * 0.007);
+  shape.lineTo(-0.001, 0.008 + Math.random() * 0.007);
+  shape.lineTo(-0.003, 0);
   const geo = new THREE.ShapeGeometry(shape);
   const hue = 0.28 + Math.random() * 0.08;
   const lightness = 0.25 + Math.random() * 0.15;
@@ -449,8 +449,8 @@ function createGrass(): THREE.Group {
   for (let i = 0; i < 4; i++) {
     const x = (Math.random() - 0.5) * 0.7;
     const z = (Math.random() - 0.5) * 0.7;
-    const height = 0.02 + Math.random() * 0.025;
-    const tuftGeo = new THREE.ConeGeometry(0.025, height, 4);
+    const height = 0.01 + Math.random() * 0.012;
+    const tuftGeo = new THREE.ConeGeometry(0.018, height, 4);
     const tuftMat = new THREE.MeshLambertMaterial({
       color: new THREE.Color().setHSL(0.3, 0.6, 0.28 + Math.random() * 0.15),
     });
