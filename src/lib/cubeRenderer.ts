@@ -77,10 +77,13 @@ export class CubeRenderer {
             //   -Z → +Z (south): angle = π
             //   -Z → +X (east):  angle = -π/2
             //   -Z → -X (west):  angle = π/2
-            if (isRoad(row - 1, col)) tile.roadAngle = 0;
-            else if (isRoad(row + 1, col)) tile.roadAngle = Math.PI;
-            else if (isRoad(row, col + 1)) tile.roadAngle = -Math.PI / 2;
-            else if (isRoad(row, col - 1)) tile.roadAngle = Math.PI / 2;
+            const rN = isRoad(row - 1, col), rS = isRoad(row + 1, col);
+            const rE = isRoad(row, col + 1), rW = isRoad(row, col - 1);
+            if (rN) tile.roadAngle = 0;
+            else if (rS) tile.roadAngle = Math.PI;
+            else if (rE) tile.roadAngle = -Math.PI / 2;
+            else if (rW) tile.roadAngle = Math.PI / 2;
+            console.log(`[orient] ${faceId}[${row},${col}] N:${rN} S:${rS} E:${rE} W:${rW} → angle=${tile.roadAngle?.toFixed(2)}`);
           }
 
           const mesh = buildTileMesh(tile);

@@ -870,6 +870,18 @@ function createBuilding(roadAngle: number): THREE.Group {
   }
   g.add(content);
 
+  // DEBUG: red arrow showing front direction
+  const arrow = new THREE.Mesh(
+    new THREE.ConeGeometry(0.05, 0.15, 4),
+    new THREE.MeshBasicMaterial({ color: 0xff0000 })
+  );
+  arrow.position.set(0, 0.4, 0);
+  arrow.rotation.x = Math.PI / 2; // point along -Z by default
+  const arrowWrap = new THREE.Group();
+  arrowWrap.rotation.y = roadAngle;
+  arrowWrap.add(arrow);
+  g.add(arrowWrap);
+
   return g;
 }
 
