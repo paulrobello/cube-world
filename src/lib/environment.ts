@@ -62,13 +62,8 @@ export class Environment {
         uniform float uExponent;
         varying vec3 vWorldPos;
         void main() {
-          float h = normalize(vWorldPos).y;
-          vec3 col;
-          if (h > 0.0) {
-            col = mix(uMidColor, uTopColor, pow(h, uExponent));
-          } else {
-            col = mix(uMidColor, uBotColor, pow(-h, 0.5));
-          }
+          float h = abs(normalize(vWorldPos).y);
+          vec3 col = mix(uMidColor, uTopColor, pow(h, uExponent));
           gl_FragColor = vec4(col, 1.0);
         }
       `,
