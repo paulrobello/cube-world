@@ -414,8 +414,8 @@ function createGrassBlade(): THREE.Mesh {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   shape.lineTo(0.004, 0);
-  shape.lineTo(0.001, 0.034 + Math.random() * 0.028);
-  shape.lineTo(-0.001, 0.034 + Math.random() * 0.028);
+  shape.lineTo(0.001, 0.017 + Math.random() * 0.014);
+  shape.lineTo(-0.001, 0.017 + Math.random() * 0.014);
   shape.lineTo(-0.004, 0);
   const geo = new THREE.ShapeGeometry(shape);
   const hue = 0.28 + Math.random() * 0.08;
@@ -449,7 +449,7 @@ function createGrass(): THREE.Group {
   for (let i = 0; i < 4; i++) {
     const x = (Math.random() - 0.5) * 0.7;
     const z = (Math.random() - 0.5) * 0.7;
-    const height = 0.04 + Math.random() * 0.05;
+    const height = 0.02 + Math.random() * 0.025;
     const tuftGeo = new THREE.ConeGeometry(0.025, height, 4);
     const tuftMat = new THREE.MeshLambertMaterial({
       color: new THREE.Color().setHSL(0.3, 0.6, 0.28 + Math.random() * 0.15),
