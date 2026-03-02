@@ -282,8 +282,12 @@ function createRoadTurn(): THREE.Group {
   const innerR = 0.04;
   const innerSegs = 16;
   for (let i = 0; i < innerSegs; i++) {
-    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
-    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
+    // Extend arc 10% past quarter circle on each end to connect with straight curbs
+    const startAngle = Math.PI + 0.15;
+    const endAngle = Math.PI / 2 - 0.15;
+    const sweep = startAngle - endAngle;
+    const a0 = startAngle - sweep * (i / innerSegs);
+    const a1 = startAngle - sweep * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
     const segLen = innerR * Math.abs(a1 - a0) * 4.0; // generous overlap for solid continuous arc
     const seg = new THREE.Mesh(
