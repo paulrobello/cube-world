@@ -2360,7 +2360,7 @@ function createGarden(): THREE.Group {
     const dz = pz === 0 ? 0.04 : 0.15;
     const pathGeo = new THREE.BoxGeometry(dx * 2, 0.005, dz * 2);
     const pathMesh = new THREE.Mesh(pathGeo, pathMat);
-    pathMesh.position.set(px / 2, 0.002, pz / 2);
+    pathMesh.position.set(px / 2, 0.008, pz / 2);
     g.add(pathMesh);
   }
 
