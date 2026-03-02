@@ -1179,6 +1179,43 @@ function createHouse(g: THREE.Group): void {
     g.add(flue);
   }
 
+  // Solar panels (30% chance)
+  if (Math.random() < 0.3) {
+    const panelMat = new THREE.MeshStandardMaterial({
+      color: 0x1a2744,
+      roughness: 0.15,
+      metalness: 0.6,
+    });
+    const panelW = w * 0.35;
+    const panelD = d * 0.3;
+    // Place 2-3 panels on one side of the roof slope
+    const panelCount = 2 + Math.floor(Math.random() * 2);
+    const slopeAngle = Math.atan2(roofH, w / 2);
+    const side = Math.random() > 0.5 ? 1 : -1; // left or right slope
+    for (let p = 0; p < panelCount; p++) {
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(panelW, 0.005, panelD),
+        panelMat
+      );
+      // Position along roof slope
+      const slopeX = side * w * 0.22;
+      const slopeY = h + roofH * 0.35 + 0.01;
+      const pz = -d * 0.15 + (p - (panelCount - 1) / 2) * (panelD + 0.01);
+      panel.position.set(slopeX, slopeY, pz);
+      panel.rotation.z = -side * slopeAngle * 0.7;
+      g.add(panel);
+      // Grid lines on panel
+      const gridLine = new THREE.Mesh(
+        new THREE.BoxGeometry(panelW, 0.006, 0.002),
+        new THREE.MeshLambertMaterial({ color: 0x334466 })
+      );
+      gridLine.position.copy(panel.position);
+      gridLine.position.y += 0.003;
+      gridLine.rotation.z = panel.rotation.z;
+      g.add(gridLine);
+    }
+  }
+
   // Door — varied styles
   const doorColors = [0x663311, 0x884422, 0x553322, 0x993333, 0x334466];
   const doorMat = new THREE.MeshLambertMaterial({
