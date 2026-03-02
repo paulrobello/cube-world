@@ -2625,54 +2625,55 @@ function createSchool(): THREE.Group {
   flag.position.set(0.31, 0.23, 0.1);
   g.add(flag);
 
-  // Playground area (front)
-  // Swing set
-  const swingMat = new THREE.MeshLambertMaterial({ color: 0x4488cc });
-  const swingFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.005, 0.005), swingMat);
-  swingFrame.position.set(-0.15, 0.12, 0.3);
-  g.add(swingFrame);
-  // Swing legs
-  for (const sx of [-0.23, -0.07]) {
-    const legGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4);
-    const leg = new THREE.Mesh(legGeo, swingMat);
-    leg.position.set(sx, 0.06, 0.3);
-    g.add(leg);
+  // Playground area (front yard)
+  const playMat = new THREE.MeshLambertMaterial({ color: 0x4488cc });
+  const px = -0.1, pz = 0.3;
+
+  // Swing set — A-frame with crossbar
+  // Two A-frame sides
+  for (const side of [-0.08, 0.08]) {
+    for (const lean of [-0.015, 0.015]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 4), playMat);
+      leg.position.set(px + side + lean, 0.05, pz);
+      leg.rotation.z = lean * 3;
+      g.add(leg);
+    }
   }
-  // Swing seats (chains + seat)
-  for (const sx of [-0.19, -0.11]) {
-    const chainGeo = new THREE.CylinderGeometry(0.002, 0.002, 0.07, 3);
-    const chainMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
-    const chain = new THREE.Mesh(chainGeo, chainMat);
-    chain.position.set(sx, 0.085, 0.3);
+  // Crossbar
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), playMat);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(px, 0.1, pz);
+  g.add(bar);
+  // Two swings hanging from bar
+  const seatMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
+  const chainMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  for (const sx of [-0.03, 0.03]) {
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.06, 3), chainMat);
+    chain.position.set(px + sx, 0.07, pz);
     g.add(chain);
-    const seatGeo = new THREE.BoxGeometry(0.03, 0.004, 0.015);
-    const seatMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
-    const seat = new THREE.Mesh(seatGeo, seatMat);
-    seat.position.set(sx, 0.05, 0.3);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.003, 0.012), seatMat);
+    seat.position.set(px + sx, 0.04, pz);
     g.add(seat);
   }
 
-  // Slide
+  // Slide — platform + ramp
   const slideMat = new THREE.MeshLambertMaterial({ color: 0xdd6622 });
-  // Slide platform
-  const platGeo = new THREE.BoxGeometry(0.06, 0.005, 0.06);
-  const plat = new THREE.Mesh(platGeo, slideMat);
-  plat.position.set(0.2, 0.08, 0.3);
+  const sx2 = 0.18, sz2 = 0.3;
+  // Platform legs
+  for (const [lx, lz] of [[-0.02, -0.02], [0.02, -0.02], [-0.02, 0.02], [0.02, 0.02]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4), playMat);
+    leg.position.set(sx2 + lx, 0.04, sz2 + lz);
+    g.add(leg);
+  }
+  // Platform top
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.005, 0.06), slideMat);
+  plat.position.set(sx2, 0.08, sz2);
   g.add(plat);
-  // Slide ramp
-  const rampGeo = new THREE.BoxGeometry(0.04, 0.005, 0.12);
-  const ramp = new THREE.Mesh(rampGeo, slideMat);
-  ramp.position.set(0.2, 0.04, 0.38);
+  // Ramp
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.003, 0.1), slideMat);
+  ramp.position.set(sx2, 0.045, sz2 + 0.07);
   ramp.rotation.x = -0.35;
   g.add(ramp);
-  // Ladder
-  const ladderGeo = new THREE.BoxGeometry(0.005, 0.08, 0.005);
-  const ladderMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
-  for (const lx of [0.17, 0.23]) {
-    const ladder = new THREE.Mesh(ladderGeo, ladderMat);
-    ladder.position.set(lx, 0.04, 0.27);
-    g.add(ladder);
-  }
 
   return g;
 }
