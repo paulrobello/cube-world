@@ -355,12 +355,15 @@ function addStreetLight(g: THREE.Group, x: number, z: number, armAngle = 0): voi
 function createRoadStraight(): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x555555, true));
-  // Center line
-  const dividerGeo = new THREE.BoxGeometry(0.05, 0.004, 0.7);
-  const dividerMat = yellowLineMat;
-  const divider = new THREE.Mesh(dividerGeo, dividerMat);
-  divider.position.set(0, 0.003, 0);
-  g.add(divider);
+  // Center line — dashed
+  const dashLen = 0.08;
+  const gapLen = 0.06;
+  const dashGeo = new THREE.BoxGeometry(0.05, 0.004, dashLen);
+  for (let z = -0.42; z <= 0.42; z += dashLen + gapLen) {
+    const dash = new THREE.Mesh(dashGeo, yellowLineMat);
+    dash.position.set(0, 0.003, z);
+    g.add(dash);
+  }
   // Curbs
   for (const x of [-0.46, 0.46]) {
     const curbGeo = new THREE.BoxGeometry(0.02, 0.004, TILE_SIZE);
