@@ -255,7 +255,7 @@ export class Environment {
         orbitAngle: Math.random() * Math.PI * 2,
         orbitSpeed: 0.08 + Math.random() * 0.06,
         orbitTilt: Math.random() * Math.PI * 0.6 - 0.3,
-        orbitR: 5 + Math.random() * 2,
+        orbitR: 3 + Math.random() * 1,
       });
     }
 
