@@ -568,7 +568,9 @@ actLabel.style.cssText =
   "font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;";
 panelBody.appendChild(actLabel);
 
-const pauseBtn = makeBtn(paused ? "▶️ Resume" : "⏸️ Pause", () => {
+let debugLabelsOn = false;
+
+function togglePause() {
   paused = !paused;
   localStorage.setItem("cw-paused", String(paused));
   trackball.enabled = paused;
@@ -576,8 +578,25 @@ const pauseBtn = makeBtn(paused ? "▶️ Resume" : "⏸️ Pause", () => {
     trackball.target.set(0, 0, 0);
   }
   pauseBtn.textContent = paused ? "▶️ Resume" : "⏸️ Pause";
-});
+}
+
+const pauseBtn = makeBtn(paused ? "▶️ Resume" : "⏸️ Pause", togglePause);
 panelBody.appendChild(pauseBtn);
+
+// Keyboard shortcuts
+window.addEventListener("keydown", (e) => {
+  if (e.key === " " || e.code === "Space") {
+    e.preventDefault();
+    togglePause();
+  } else if (e.key === "d" || e.key === "D") {
+    debugLabelsOn = !debugLabelsOn;
+    cubeRenderer.setDebugLabels(debugLabelsOn);
+    // If turning on debug, also pause
+    if (debugLabelsOn && !paused) {
+      togglePause();
+    }
+  }
+});
 
 panelBody.appendChild(
   makeBtn("🔀 Regenerate World", () => {

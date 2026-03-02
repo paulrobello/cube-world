@@ -14,14 +14,20 @@ const HALF = 1.5;
  */
 export class CubeRenderer {
   group: THREE.Group;
+  debugLabels: THREE.Sprite[] = [];
 
   constructor() {
     this.group = new THREE.Group();
   }
 
+  setDebugLabels(visible: boolean): void {
+    for (const label of this.debugLabels) label.visible = visible;
+  }
+
   rebuild(state: CubeState): void {
     // Clear
     this.group.clear();
+    this.debugLabels = [];
 
     // Solid dark core so gaps don't show sky
     const coreGeo = new THREE.BoxGeometry(2.98, 2.98, 2.98);
@@ -60,7 +66,9 @@ export class CubeRenderer {
           const faceAbbr: Record<string, string> = { top: "T", bottom: "Bt", front: "F", back: "Bk", right: "R", left: "L" };
           const label = this.createTileLabel(`${faceAbbr[faceId]}[${row},${col}]`);
           label.position.set((col - 1) * TILE_SIZE, 0.15, (row - 1) * TILE_SIZE);
+          label.visible = false;
           faceGroup.add(label);
+          this.debugLabels.push(label);
         }
       }
 

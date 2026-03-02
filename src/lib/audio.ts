@@ -51,19 +51,19 @@ export class AmbientAudio {
     d2g.connect(this.masterGain);
     this.droneOsc2.start();
 
-    // Car engine hum
-    this.engineOsc = this.ctx.createOscillator();
-    this.engineOsc.type = "sawtooth";
-    this.engineOsc.frequency.value = 80;
-    this.engineGain = this.ctx.createGain();
-    this.engineGain.gain.value = 0.02;
-    const engFilter = this.ctx.createBiquadFilter();
-    engFilter.type = "lowpass";
-    engFilter.frequency.value = 250;
-    this.engineOsc.connect(engFilter);
-    engFilter.connect(this.engineGain);
-    this.engineGain.connect(this.masterGain);
-    this.engineOsc.start();
+    // Car engine hum — disabled
+    // this.engineOsc = this.ctx.createOscillator();
+    // this.engineOsc.type = "sawtooth";
+    // this.engineOsc.frequency.value = 80;
+    // this.engineGain = this.ctx.createGain();
+    // this.engineGain.gain.value = 0.02;
+    // const engFilter = this.ctx.createBiquadFilter();
+    // engFilter.type = "lowpass";
+    // engFilter.frequency.value = 250;
+    // this.engineOsc.connect(engFilter);
+    // engFilter.connect(this.engineGain);
+    // this.engineGain.connect(this.masterGain);
+    // this.engineOsc.start();
 
     this.started = true;
   }
