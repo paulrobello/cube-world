@@ -1854,11 +1854,11 @@ function addPlayground(g: THREE.Group, ox: number, oz: number): void {
   // Tiny seesaw nearby
   const pivotGeo = new THREE.ConeGeometry(0.008, 0.015, 6);
   const pivot = new THREE.Mesh(pivotGeo, metalMat);
-  pivot.position.set(ox - 0.07, 0.0075, oz);
+  pivot.position.set(ox - 0.12, 0.0075, oz - 0.04);
   g.add(pivot);
   const beamGeo = new THREE.BoxGeometry(0.08, 0.003, 0.015);
   const beam = new THREE.Mesh(beamGeo, woodMat);
-  beam.position.set(ox - 0.07, 0.016, oz);
+  beam.position.set(ox - 0.12, 0.016, oz - 0.04);
   beam.rotation.z = 0.1; // slightly tilted
   g.add(beam);
 }
