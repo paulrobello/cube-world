@@ -57,7 +57,8 @@ export class CubeRenderer {
           faceGroup.add(mesh);
 
           // Debug label: face[row,col]
-          const label = this.createTileLabel(`${faceId[0].toUpperCase()}[${row},${col}]`);
+          const faceAbbr: Record<string, string> = { top: "T", bottom: "Bt", front: "F", back: "Bk", right: "R", left: "L" };
+          const label = this.createTileLabel(`${faceAbbr[faceId]}[${row},${col}]`);
           label.position.set((col - 1) * TILE_SIZE, 0.15, (row - 1) * TILE_SIZE);
           faceGroup.add(label);
         }
