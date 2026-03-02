@@ -623,7 +623,7 @@ function createDeciduousTree(isFall = false): THREE.Group {
     for (let i = 0; i < dotCount; i++) {
       const dot = new THREE.Mesh(
         new THREE.SphereGeometry(dotSize + Math.random() * 0.006, 5, 5),
-        new THREE.MeshBasicMaterial({ color: dotColors[Math.floor(Math.random() * dotColors.length)] })
+        new THREE.MeshLambertMaterial({ color: dotColors[Math.floor(Math.random() * dotColors.length)] })
       );
       // Place on canopy surface
       const a = Math.random() * Math.PI * 2;
@@ -689,7 +689,7 @@ function createBush(): THREE.Group {
     for (let i = 0; i < fc; i++) {
       const dot = new THREE.Mesh(
         new THREE.SphereGeometry(0.008, 4, 4),
-        new THREE.MeshBasicMaterial({ color: colors[Math.floor(Math.random() * colors.length)] })
+        new THREE.MeshLambertMaterial({ color: colors[Math.floor(Math.random() * colors.length)] })
       );
       const a = Math.random() * Math.PI * 2;
       const r2 = 0.02 + Math.random() * 0.02;
