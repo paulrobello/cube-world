@@ -23,6 +23,8 @@ export type TileType =
 export interface Tile {
   type: TileType;
   rotation: number; // 0, 90, 180, 270
+  /** Direct Y rotation angle (radians) for building/school content facing road */
+  roadAngle?: number;
 }
 
 /** 3x3 grid for a face */

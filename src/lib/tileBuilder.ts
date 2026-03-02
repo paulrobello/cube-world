@@ -74,12 +74,9 @@ export function buildTileMesh(tile: Tile): THREE.Group {
     case "trees":
       group.add(createTrees());
       break;
-    case "building": {
-      const roadAngle = -THREE.MathUtils.degToRad(tile.rotation);
-      group.add(createBuilding(roadAngle));
-      tile.rotation = 0; // already handled inside createBuilding
+    case "building":
+      group.add(createBuilding(tile.roadAngle ?? 0));
       break;
-    }
     case "pond":
       group.add(createPond());
       break;
@@ -98,12 +95,9 @@ export function buildTileMesh(tile: Tile): THREE.Group {
     case "cemetery":
       group.add(createCemetery());
       break;
-    case "school": {
-      const roadAngle = -THREE.MathUtils.degToRad(tile.rotation);
-      group.add(createSchool(roadAngle));
-      tile.rotation = 0;
+    case "school":
+      group.add(createSchool(tile.roadAngle ?? 0));
       break;
-    }
     case "golf":
       group.add(createGolf());
       break;

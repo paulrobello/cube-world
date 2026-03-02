@@ -59,23 +59,28 @@ export class CubeRenderer {
         for (let col = 0; col < 3; col++) {
           const tile = grid[row][col];
 
-          // Orient buildings/schools/construction to face adjacent roads
+          // Orient buildings/schools to face adjacent roads
+          // Commercial front = -Z, House front = +Z, School front = +Z
+          // roadAngle rotates content so front faces the road direction
           const frontFacing = ["building", "school"];
-          if (frontFacing.includes(tile.type) && tile.rotation === 0) {
+          if (frontFacing.includes(tile.type)) {
             const isRoad = (r: number, c: number) => {
               if (r < 0 || r > 2 || c < 0 || c > 2) return false;
               return grid[r][c].type.startsWith("road-");
             };
-            // Building front faces -Z in local space (north = row-1)
-            // rotation applied as: group.rotation.y = -deg2rad(rotation)
-            const roadN = isRoad(row - 1, col);
-            const roadS = isRoad(row + 1, col);
-            const roadE = isRoad(row, col + 1);
-            const roadW = isRoad(row, col - 1);
-            if (roadN) tile.rotation = 180;
-            else if (roadS) tile.rotation = 0;
-            else if (roadE) tile.rotation = 270;
-            else if (roadW) tile.rotation = 90;
+            // Grid directions → tile-local vectors:
+            //   row-1 = -Z (north), row+1 = +Z (south)
+            //   col+1 = +X (east),  col-1 = -X (west)
+            // We want to rotate so front faces that direction.
+            // Commercial front is -Z; to rotate -Z to target:
+            //   -Z → -Z (north): angle = 0
+            //   -Z → +Z (south): angle = π
+            //   -Z → +X (east):  angle = -π/2
+            //   -Z → -X (west):  angle = π/2
+            if (isRoad(row - 1, col)) tile.roadAngle = 0;
+            else if (isRoad(row + 1, col)) tile.roadAngle = Math.PI;
+            else if (isRoad(row, col + 1)) tile.roadAngle = -Math.PI / 2;
+            else if (isRoad(row, col - 1)) tile.roadAngle = Math.PI / 2;
           }
 
           const mesh = buildTileMesh(tile);
