@@ -17,11 +17,13 @@ export function generateRoadPath(): PathNode[] {
   const path: PathNode[] = [];
   const visited = new Set<string>();
 
-  // Start on top face, snake through it
-  let face: FaceId = "top";
-  let row = 0;
-  let col = 0;
-  let dir: Dir = "east";
+  // Randomize starting face, position, and direction
+  const allFaces: FaceId[] = ["top", "bottom", "front", "back", "left", "right"];
+  let face: FaceId = allFaces[Math.floor(Math.random() * allFaces.length)];
+  let row = Math.floor(Math.random() * 3);
+  let col = Math.floor(Math.random() * 3);
+  const allDirs: Dir[] = ["north", "south", "east", "west"];
+  let dir: Dir = allDirs[Math.floor(Math.random() * allDirs.length)];
 
   const maxSteps = 22;
 
@@ -88,13 +90,18 @@ function moveInDir(row: number, col: number, dir: Dir): [number, number] {
 }
 
 function getAlternateDirections(dir: Dir): Dir[] {
-  // Return perpendicular directions, then opposite
+  // Return perpendicular directions (shuffled), then opposite
+  let perp: Dir[];
+  let opp: Dir;
   switch (dir) {
-    case "north": return ["east", "west", "south"];
-    case "south": return ["east", "west", "north"];
-    case "east": return ["south", "north", "west"];
-    case "west": return ["south", "north", "east"];
+    case "north": perp = ["east", "west"]; opp = "south"; break;
+    case "south": perp = ["east", "west"]; opp = "north"; break;
+    case "east": perp = ["south", "north"]; opp = "west"; break;
+    case "west": perp = ["south", "north"]; opp = "east"; break;
   }
+  // Randomly swap perpendicular order
+  if (Math.random() > 0.5) perp.reverse();
+  return [...perp, opp];
 }
 
 /**
