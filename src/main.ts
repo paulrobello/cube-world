@@ -137,18 +137,6 @@ function createDestinationMarker(emoji: string, visited: boolean, normal: THREE.
   const beacon = new THREE.Mesh(beaconGeo, beaconMat);
   group.add(beacon);
 
-  // Glow sprite
-  if (!visited) {
-    const spriteMat = new THREE.SpriteMaterial({
-      color: 0x00ff88,
-      transparent: true,
-      opacity: 0.4,
-    });
-    const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.setScalar(0.3);
-    group.add(sprite);
-  }
-
   // Thin line down to surface (along negative face normal)
   const lineEnd = normal.clone().multiplyScalar(-0.5);
   const lineGeo = new THREE.BufferGeometry().setFromPoints([
