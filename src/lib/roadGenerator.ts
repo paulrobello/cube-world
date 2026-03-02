@@ -17,19 +17,27 @@ export function generateRoadPath(): PathNode[] {
   const path: PathNode[] = [];
   const visited = new Set<string>();
 
-  // Randomize starting face, position, and direction
+  // Randomize starting face and pick an edge cell + direction pointing off-face
+  // This ensures the road crosses to another face quickly
   const allFaces: FaceId[] = ["top", "bottom", "front", "back", "left", "right"];
   let face: FaceId = allFaces[Math.floor(Math.random() * allFaces.length)];
-  let row = Math.floor(Math.random() * 3);
-  let col = Math.floor(Math.random() * 3);
-  const allDirs: Dir[] = ["north", "south", "east", "west"];
-  let dir: Dir = allDirs[Math.floor(Math.random() * allDirs.length)];
+  // Pick a random edge position and direction pointing inward (so it traverses face then exits)
+  const edgeOptions: { row: number; col: number; dir: Dir }[] = [
+    { row: 0, col: Math.floor(Math.random() * 3), dir: "south" },
+    { row: 2, col: Math.floor(Math.random() * 3), dir: "north" },
+    { row: Math.floor(Math.random() * 3), col: 0, dir: "east" },
+    { row: Math.floor(Math.random() * 3), col: 2, dir: "west" },
+  ];
+  const startEdge = edgeOptions[Math.floor(Math.random() * edgeOptions.length)];
+  let row = startEdge.row;
+  let col = startEdge.col;
+  let dir: Dir = startEdge.dir;
 
   const maxSteps = 22;
 
   // Track how many tiles per face to encourage spreading
   const faceTileCount: Record<string, number> = {};
-  const MAX_PER_FACE = 5; // soft cap — prefer leaving a face before filling it
+  const MAX_PER_FACE = 3; // soft cap — prefer leaving a face before filling it
 
   for (let i = 0; i < maxSteps; i++) {
     const key = `${face}-${row}-${col}`;
@@ -57,7 +65,7 @@ export function generateRoadPath(): PathNode[] {
 
     let chosen: (typeof candidates)[0];
 
-    if (crossFace.length > 0 && (currentCount >= MAX_PER_FACE || Math.random() < 0.3)) {
+    if (crossFace.length > 0 && (currentCount >= MAX_PER_FACE || Math.random() < 0.45)) {
       // Prefer crossing to a new face
       chosen = crossFace[Math.floor(Math.random() * crossFace.length)];
     } else if (sameFace.length > 0) {
