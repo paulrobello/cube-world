@@ -481,26 +481,40 @@ export class Car {
 
     if (candidates.length === 0) return;
 
-    // Pick 2-5 random destinations, spread out along the path
+    // Pick 2-5 random destinations, well-spaced along the path
     const count = Math.min(candidates.length, 2 + Math.floor(Math.random() * 4));
-    // Sort by pathIdx then pick evenly spaced
     candidates.sort((a, b) => a.pathIdx - b.pathIdx);
 
-    // Reserve the last candidate (closest to end of road) as final destination
-    const lastCandidate = candidates[candidates.length - 1];
-    const remainingCandidates = candidates.slice(0, -1);
+    // Minimum gap between destinations (at least 3 path nodes apart)
+    const MIN_GAP = 3;
 
-    const pickCount = Math.min(remainingCandidates.length, count - 1);
-    const step = Math.max(1, Math.floor(remainingCandidates.length / Math.max(1, pickCount)));
-    for (let i = 0; i < pickCount; i++) {
-      const idx = Math.min(i * step + Math.floor(Math.random() * step), remainingCandidates.length - 1);
-      this.destinations.push({ ...remainingCandidates[idx], visited: false });
+    // Reserve last candidate as final destination
+    const lastCandidate = candidates[candidates.length - 1];
+
+    // Greedily pick spaced-out candidates
+    const picked: typeof candidates = [];
+    const remaining = candidates.slice(0, -1);
+
+    // Shuffle remaining for variety, then greedily select with gap enforcement
+    for (let i = remaining.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+    }
+    // Re-sort by pathIdx after shuffle for greedy forward pass
+    remaining.sort((a, b) => a.pathIdx - b.pathIdx);
+
+    let lastPickedIdx = -Infinity;
+    for (const c of remaining) {
+      if (picked.length >= count - 1) break;
+      if (c.pathIdx - lastPickedIdx >= MIN_GAP &&
+          lastCandidate.pathIdx - c.pathIdx >= MIN_GAP) {
+        picked.push(c);
+        lastPickedIdx = c.pathIdx;
+      }
     }
 
-    // Always add final destination at end of road
+    this.destinations = picked.map(d => ({ ...d, visited: false }));
     this.destinations.push({ ...lastCandidate, visited: false });
-
-    // Sort by pathIdx for sequential visiting
     this.destinations.sort((a, b) => a.pathIdx - b.pathIdx);
   }
 
