@@ -48,6 +48,7 @@ export function resetTileTracking(): void {
   pondMeshes.length = 0;
   pondDucks.length = 0;
   cemeteryGhosts.length = 0;
+  fountainParticles.length = 0;
 }
 
 /** Build a 3D mesh for a single tile */
@@ -1898,18 +1899,19 @@ function addFountain(g: THREE.Group, ox: number, oz: number): void {
   top.position.set(ox, 0.1, oz);
   g.add(top);
 
-  // Water spray particles (small spheres)
-  const sprayMat = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.5 });
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2;
-    const r = 0.02 + Math.random() * 0.015;
-    const spray = new THREE.Mesh(new THREE.SphereGeometry(0.004, 4, 4), sprayMat);
-    spray.position.set(
-      ox + Math.cos(angle) * r,
-      0.08 + Math.random() * 0.03,
-      oz + Math.sin(angle) * r
-    );
+  // Animated water spray particles
+  const sprayMat = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.6 });
+  for (let i = 0; i < 10; i++) {
+    const spray = new THREE.Mesh(new THREE.SphereGeometry(0.004, 4, 4), sprayMat.clone());
+    spray.position.set(ox, 0.1, oz);
+    spray.userData.fountainParticle = true;
+    spray.userData.fx = ox;
+    spray.userData.fz = oz;
+    spray.userData.angle = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
+    spray.userData.phase = Math.random(); // 0-1 lifecycle offset
+    spray.userData.speed = 0.8 + Math.random() * 0.4;
     g.add(spray);
+    fountainParticles.push(spray);
   }
 }
 
@@ -2154,6 +2156,25 @@ export function updateTileNightEffects(dayFactor: number, elapsed: number): void
     pond.position.y = 0.005 + Math.sin(elapsed * 0.9 + pond.position.x * 5) * 0.002;
   }
 
+  // Fountain particles: arc outward and fall
+  for (const p of fountainParticles) {
+    const d = p.userData;
+    // Cycle 0→1 based on elapsed time
+    const cycle = ((elapsed * d.speed + d.phase) % 1);
+    // Parabolic arc: rise then fall
+    const arcY = 0.1 + cycle * 0.04 - cycle * cycle * 0.08;
+    // Spread outward over time
+    const spread = cycle * 0.04;
+    p.position.set(
+      d.fx + Math.cos(d.angle) * spread,
+      arcY,
+      d.fz + Math.sin(d.angle) * spread
+    );
+    // Fade out as it falls
+    const mat = p.material as THREE.MeshBasicMaterial;
+    mat.opacity = (1 - cycle) * 0.6;
+  }
+
   // Cemetery ghosts: bob and pulse opacity at night
   for (const ghost of cemeteryGhosts) {
     const nightIntensity = 1 - dayFactor;
@@ -2318,6 +2339,21 @@ function createGarden(): THREE.Group {
   spout.position.set(0, 0.06, 0);
   g.add(spout);
 
+  // Animated fountain spray
+  const gSprayMat = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.6 });
+  for (let i = 0; i < 8; i++) {
+    const spray = new THREE.Mesh(new THREE.SphereGeometry(0.003, 4, 4), gSprayMat.clone());
+    spray.position.set(0, 0.09, 0);
+    spray.userData.fountainParticle = true;
+    spray.userData.fx = 0;
+    spray.userData.fz = 0;
+    spray.userData.angle = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
+    spray.userData.phase = Math.random();
+    spray.userData.speed = 0.8 + Math.random() * 0.4;
+    g.add(spray);
+    fountainParticles.push(spray);
+  }
+
   // Cobblestone path (cross shape)
   const pathMat = new THREE.MeshLambertMaterial({ color: 0x999988 });
   for (const [px, pz] of [[0, -0.35], [0, 0.35], [-0.35, 0], [0.35, 0]] as [number, number][]) {
@@ -2413,6 +2449,7 @@ function createConstruction(): THREE.Group {
 // CEMETERY TILE (with ghosts tracked for animation)
 // =====================================================================
 export const cemeteryGhosts: { mesh: THREE.Mesh; baseY: number; phase: number }[] = [];
+export const fountainParticles: THREE.Mesh[] = [];
 
 function createCemetery(): THREE.Group {
   const g = new THREE.Group();
