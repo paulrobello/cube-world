@@ -2621,55 +2621,8 @@ function createSchool(): THREE.Group {
   flag.position.set(0.31, 0.23, 0.1);
   g.add(flag);
 
-  // Playground area (front yard)
-  const playMat = new THREE.MeshLambertMaterial({ color: 0x4488cc });
-  const px = -0.1, pz = 0.3;
-
-  // Swing set — A-frame with crossbar
-  // Two A-frame sides
-  for (const side of [-0.08, 0.08]) {
-    for (const lean of [-0.015, 0.015]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 4), playMat);
-      leg.position.set(px + side + lean, 0.05, pz);
-      leg.rotation.z = lean * 3;
-      g.add(leg);
-    }
-  }
-  // Crossbar
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), playMat);
-  bar.rotation.z = Math.PI / 2;
-  bar.position.set(px, 0.1, pz);
-  g.add(bar);
-  // Two swings hanging from bar
-  const seatMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
-  const chainMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
-  for (const sx of [-0.03, 0.03]) {
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.06, 3), chainMat);
-    chain.position.set(px + sx, 0.07, pz);
-    g.add(chain);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.003, 0.012), seatMat);
-    seat.position.set(px + sx, 0.04, pz);
-    g.add(seat);
-  }
-
-  // Slide — platform + ramp
-  const slideMat = new THREE.MeshLambertMaterial({ color: 0xdd6622 });
-  const sx2 = 0.18, sz2 = 0.3;
-  // Platform legs
-  for (const [lx, lz] of [[-0.02, -0.02], [0.02, -0.02], [-0.02, 0.02], [0.02, 0.02]]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4), playMat);
-    leg.position.set(sx2 + lx, 0.04, sz2 + lz);
-    g.add(leg);
-  }
-  // Platform top
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.005, 0.06), slideMat);
-  plat.position.set(sx2, 0.08, sz2);
-  g.add(plat);
-  // Ramp
-  const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.003, 0.1), slideMat);
-  ramp.position.set(sx2, 0.045, sz2 + 0.07);
-  ramp.rotation.x = -0.35;
-  g.add(ramp);
+  // Playground area (front yard) — reuse park playground style
+  addPlayground(g, 0, 0.3);
 
   return g;
 }
