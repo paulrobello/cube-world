@@ -72,11 +72,10 @@ export class CubeRenderer {
             const roadS = isRoad(row + 1, col);
             const roadE = isRoad(row, col + 1);
             const roadW = isRoad(row, col - 1);
-            if (roadN) tile.rotation = 0;
-            else if (roadS) tile.rotation = 180;
-            else if (roadE) tile.rotation = 90;
-            else if (roadW) tile.rotation = 270;
-            console.log(`[orient] ${faceId}[${row},${col}] ${tile.type} → N:${roadN} S:${roadS} E:${roadE} W:${roadW} → rot=${tile.rotation}`);
+            if (roadN) tile.rotation = 180;
+            else if (roadS) tile.rotation = 0;
+            else if (roadE) tile.rotation = 270;
+            else if (roadW) tile.rotation = 90;
           }
 
           const mesh = buildTileMesh(tile);
