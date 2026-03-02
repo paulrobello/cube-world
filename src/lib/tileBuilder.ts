@@ -2461,18 +2461,39 @@ function createCemetery(): THREE.Group {
     [-0.25, 0.25], [0.15, 0.25],
   ];
   for (const [sx, sz] of stonePositions) {
-    const w = 0.04 + Math.random() * 0.02;
-    const h = 0.04 + Math.random() * 0.04;
-    const stoneGeo = new THREE.BoxGeometry(w, h, 0.015);
     const mat = Math.random() > 0.5 ? stoneMat : stoneDarkMat;
-    const stone = new THREE.Mesh(stoneGeo, mat);
-    stone.position.set(sx + (Math.random() - 0.5) * 0.04, h / 2, sz + (Math.random() - 0.5) * 0.04);
-    g.add(stone);
-    // Rounded top
-    const topGeo = new THREE.SphereGeometry(w / 2, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-    const top = new THREE.Mesh(topGeo, mat);
-    top.position.set(stone.position.x, h, stone.position.z);
-    g.add(top);
+    const px = sx + (Math.random() - 0.5) * 0.04;
+    const pz = sz + (Math.random() - 0.5) * 0.04;
+    const style = Math.random();
+
+    if (style < 0.33) {
+      // Cross
+      const h = 0.06 + Math.random() * 0.03;
+      const vertical = new THREE.Mesh(new THREE.BoxGeometry(0.012, h, 0.012), mat);
+      vertical.position.set(px, h / 2, pz);
+      g.add(vertical);
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.012), mat);
+      crossbar.position.set(px, h * 0.7, pz);
+      g.add(crossbar);
+    } else if (style < 0.66) {
+      // Plain square headstone
+      const w = 0.035 + Math.random() * 0.02;
+      const h = 0.04 + Math.random() * 0.03;
+      const stone = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), mat);
+      stone.position.set(px, h / 2, pz);
+      g.add(stone);
+    } else {
+      // Rounded headstone (original style)
+      const w = 0.04 + Math.random() * 0.02;
+      const h = 0.04 + Math.random() * 0.04;
+      const stone = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.015), mat);
+      stone.position.set(px, h / 2, pz);
+      g.add(stone);
+      const topGeo = new THREE.SphereGeometry(w / 2, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+      const top = new THREE.Mesh(topGeo, mat);
+      top.position.set(px, h, pz);
+      g.add(top);
+    }
   }
 
   // Spooky dead tree
