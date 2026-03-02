@@ -604,6 +604,28 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     }
   }
 
+  // Rotate scenery tiles so their "front" faces an adjacent road
+  const isRoad = (t: TileType) => t.startsWith("road-");
+  for (const f of faces) {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const tile = grids[f][r][c];
+        if (isRoad(tile.type)) continue;
+        // Check NSEW neighbors for roads
+        const hasRoadN = r > 0 && isRoad(grids[f][r - 1][c].type);
+        const hasRoadS = r < 2 && isRoad(grids[f][r + 1][c].type);
+        const hasRoadE = c < 2 && isRoad(grids[f][r][c + 1].type);
+        const hasRoadW = c > 0 && isRoad(grids[f][r][c - 1].type);
+        // Default front faces -Z (north). Rotate to face the road.
+        if (hasRoadS) tile.rotation = 180;
+        else if (hasRoadE) tile.rotation = 270;
+        else if (hasRoadW) tile.rotation = 90;
+        else if (hasRoadN) tile.rotation = 0;
+        // If multiple roads, prefer south (front of building faces street)
+      }
+    }
+  }
+
   return grids;
 }
 
