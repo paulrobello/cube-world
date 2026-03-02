@@ -131,8 +131,8 @@ export class CubeRenderer {
           stopSigns.push({ pos: tileWorldPos, normal: faceNormal });
         }
 
-        // Non-road tiles
-        if (!tileType.startsWith("road-")) {
+        // Non-road tiles (exclude ponds — no walking on water!)
+        if (!tileType.startsWith("road-") && tileType !== "pond") {
           nonRoadTiles.push({ pos: tileWorldPos, normal: faceNormal });
         }
 

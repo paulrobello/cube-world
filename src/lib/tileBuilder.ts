@@ -1678,6 +1678,7 @@ function createPond(): THREE.Group {
   const duckCount = 1 + Math.floor(Math.random() * 2);
   for (let i = 0; i < duckCount; i++) {
     const duck = createDuck();
+    duck.scale.setScalar(0.5);
     const duckAngle = Math.random() * Math.PI * 2;
     const duckR = baseR * 0.4 + Math.random() * baseR * 0.2;
     duck.position.set(
