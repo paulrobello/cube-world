@@ -299,15 +299,7 @@ function createRoadTurn(): THREE.Group {
     g.add(seg);
   }
 
-  // Stub lines connecting arc endpoints to tile edges on open sides
-  // Arc ends at angle π → point (-innerR + arcCX, arcCZ) = (0.46, -0.5) — connect to -Z edge
-  const stubZ = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.04), curbMat);
-  stubZ.position.set(0.46, 0.003, -0.48);
-  g.add(stubZ);
-  // Arc ends at angle π/2 → point (arcCX, innerR + arcCZ) = (0.5, -0.46) — connect to +X edge  
-  const stubX = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.02), curbMat);
-  stubX.position.set(0.48, 0.003, -0.46);
-  g.add(stubX);
+  // Arc endpoints connect naturally with adjacent straight road curbs
 
   // Street light on outer corner
   if (Math.random() > 0.5) {
