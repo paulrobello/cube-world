@@ -164,17 +164,27 @@ export class Environment {
       opacity: 0.6,
       depthWrite: false,
     });
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const cloud = this.createCloud(cloudMat);
-      const angle = (i / 8) * Math.PI * 2 + Math.random() * 0.5;
-      const r = 12 + Math.random() * 6;
-      const y = 4 + Math.random() * 8;
-      cloud.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      // Scatter on a sphere around the cube
+      const r = 10 + Math.random() * 5;
+      // Random point on sphere using spherical coordinates
+      const theta = Math.random() * Math.PI * 2; // longitude
+      const phi = Math.acos(2 * Math.random() - 1); // latitude (uniform)
+      const x = r * Math.sin(phi) * Math.cos(theta);
+      const y = r * Math.sin(phi) * Math.sin(theta);
+      const z = r * Math.cos(phi);
+      cloud.position.set(x, y, z);
+      // Face outward from cube center
+      cloud.lookAt(0, 0, 0);
+      cloud.rotateX(Math.PI / 2); // flat side faces outward
       cloud.scale.setScalar(0.8 + Math.random() * 0.8);
-      cloud.userData.orbitAngle = angle;
+      // Orbit around a random axis through the origin
+      cloud.userData.orbitAxis = new THREE.Vector3(
+        Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5
+      ).normalize();
+      cloud.userData.orbitSpeed = 0.02 + Math.random() * 0.02;
       cloud.userData.orbitR = r;
-      cloud.userData.orbitY = y;
-      cloud.userData.orbitSpeed = 0.03 + Math.random() * 0.03;
       this.clouds.add(cloud);
     }
     this.group.add(this.clouds);
@@ -502,12 +512,16 @@ export class Environment {
       }
     }
 
-    // === Clouds orbit ===
+    // === Clouds orbit around random axes ===
     for (const cloud of this.clouds.children) {
-      const a = cloud.userData.orbitAngle + elapsed * cloud.userData.orbitSpeed;
-      const r = cloud.userData.orbitR;
-      cloud.position.x = Math.cos(a) * r;
-      cloud.position.z = Math.sin(a) * r;
+      const axis = cloud.userData.orbitAxis as THREE.Vector3;
+      const speed = cloud.userData.orbitSpeed as number;
+      // Rotate position around the axis
+      const q = new THREE.Quaternion().setFromAxisAngle(axis, speed * dt);
+      cloud.position.applyQuaternion(q);
+      // Keep facing outward
+      cloud.lookAt(0, 0, 0);
+      cloud.rotateX(Math.PI / 2);
       (cloud as THREE.Group).children.forEach((c) => {
         const m = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
         m.opacity = THREE.MathUtils.lerp(0.15, 0.6, t);
