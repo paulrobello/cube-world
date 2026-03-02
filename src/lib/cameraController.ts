@@ -40,8 +40,8 @@ export class CameraController {
 
   private updateFollow(carPos: THREE.Vector3, dist: number, faceNormal: THREE.Vector3, travelDir: THREE.Vector3): void {
     // Smoothly track vectors with simple lerp + normalize (safe, no quaternion edge cases)
-    this._followUp.lerp(faceNormal, 0.05).normalize();
-    this._followTravelDir.lerp(travelDir, 0.05).normalize();
+    this._followUp.lerp(faceNormal, 0.03).normalize();
+    this._followTravelDir.lerp(travelDir, 0.03).normalize();
 
     if (carPos.lengthSq() > 0.01) {
       // Target: behind car, raised along face normal
@@ -52,7 +52,16 @@ export class CameraController {
         .multiplyScalar(dist);
 
       // Lerp position, then re-project onto sphere
-      this.camera.position.lerp(targetCamPos, 0.04);
+      // Cap maximum movement per frame to prevent whipping
+      const maxMove = 0.04; // max distance per frame
+      const diff = targetCamPos.clone().sub(this.camera.position);
+      const diffLen = diff.length();
+      if (diffLen > maxMove) {
+        diff.multiplyScalar(maxMove / diffLen);
+        this.camera.position.add(diff);
+      } else {
+        this.camera.position.lerp(targetCamPos, 0.03);
+      }
       this.camera.position.normalize().multiplyScalar(dist);
     }
 
