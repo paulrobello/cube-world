@@ -561,40 +561,40 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
     grids[node.face][node.row][node.col] = tile;
   }
 
-  // Upgrade any straight road tile to T or 4-way intersection when enough adjacent straight roads exist
-  for (const f of faces) {
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        const tile = grids[f][r][c];
-        if (tile.type !== "road-straight") continue;
+  // Build a set of actual path connections to upgrade tiles that are visited multiple times
+  // (e.g., path crosses itself at an intersection)
+  const connectionMap = new Map<string, Set<Dir>>();
+  for (let i = 0; i < path.length; i++) {
+    const node = path[i];
+    const key = `${node.face}-${node.row}-${node.col}`;
+    if (!connectionMap.has(key)) connectionMap.set(key, new Set());
+    const dirs = connectionMap.get(key)!;
+    if (i > 0) {
+      const entry = getDirFromPrev(path[i - 1], node);
+      if (entry) dirs.add(entry);
+    }
+    if (i < path.length - 1) {
+      const exit = getDirToNext(node, path[i + 1]);
+      if (exit) dirs.add(exit);
+    }
+  }
 
-        // Get neighbor types (out of bounds = not road)
-        const getType = (nr: number, nc: number) =>
-          nr >= 0 && nr < 3 && nc >= 0 && nc < 3 ? grids[f][nr][nc].type : "";
-
-        const nTypes = [getType(r-1, c), getType(r+1, c), getType(r, c-1), getType(r, c+1)];
-        // Skip if any adjacent tile is a turn (clashes visually)
-        if (nTypes.some(t => t === "road-turn")) continue;
-
-        const isStraight = (t: string) => t === "road-straight" || t === "road-tee" || t === "road-cross";
-        const hasNorth = isStraight(getType(r-1, c));
-        const hasSouth = isStraight(getType(r+1, c));
-        const hasWest = isStraight(getType(r, c-1));
-        const hasEast = isStraight(getType(r, c+1));
-        const roadCount = [hasNorth, hasSouth, hasWest, hasEast].filter(Boolean).length;
-
-        if (roadCount >= 4) {
-          grids[f][r][c] = { type: "road-cross", rotation: 0 };
-        } else if (roadCount >= 3) {
-          // T-tile at rot=0: straight N-S + branch E. Missing: west.
-          let rot = 0;
-          if (!hasWest) rot = 0;
-          else if (!hasEast) rot = 180;
-          else if (!hasNorth) rot = 90;
-          else if (!hasSouth) rot = 270;
-          grids[f][r][c] = { type: "road-tee", rotation: rot };
-        }
-      }
+  // Re-classify tiles that have more than 2 connections (actual path intersections)
+  for (const [key, dirs] of connectionMap) {
+    if (dirs.size <= 2) continue;
+    const [f, r, c] = key.split("-") as [FaceId, string, string];
+    const ri = parseInt(r), ci = parseInt(c);
+    if (dirs.size >= 4) {
+      grids[f][ri][ci] = { type: "road-cross", rotation: 0 };
+    } else if (dirs.size === 3) {
+      const hasN = dirs.has("north"), hasS = dirs.has("south");
+      const hasE = dirs.has("east"), hasW = dirs.has("west");
+      let rot = 0;
+      if (!hasW) rot = 0;
+      else if (!hasE) rot = 180;
+      else if (!hasN) rot = 90;
+      else if (!hasS) rot = 270;
+      grids[f][ri][ci] = { type: "road-tee", rotation: rot };
     }
   }
 
