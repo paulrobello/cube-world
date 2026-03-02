@@ -465,7 +465,7 @@ function createGrass(): THREE.Group {
     const flowerColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xffff66, 0xff4466, 0x88ccff];
     for (let i = 0; i < flowerCount; i++) {
       const flowerGeo = new THREE.SphereGeometry(0.018, 5, 5);
-      const flowerMat = new THREE.MeshBasicMaterial({
+      const flowerMat = new THREE.MeshLambertMaterial({
         color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
       });
       const flower = new THREE.Mesh(flowerGeo, flowerMat);
@@ -514,7 +514,7 @@ function createTrees(): THREE.Group {
     for (let i = 0; i < fc; i++) {
       const flower = new THREE.Mesh(
         new THREE.SphereGeometry(0.018, 5, 5),
-        new THREE.MeshBasicMaterial({ color: flowerColors[Math.floor(Math.random() * flowerColors.length)] })
+        new THREE.MeshLambertMaterial({ color: flowerColors[Math.floor(Math.random() * flowerColors.length)] })
       );
       const stemH = 0.04 + Math.random() * 0.04;
       flower.position.set((Math.random() - 0.5) * 0.7, stemH + 0.02, (Math.random() - 0.5) * 0.7);
@@ -1642,7 +1642,7 @@ function createPond(): THREE.Group {
     if (Math.random() > 0.4) {
       const flowerColors = [0xff88aa, 0xffaacc, 0xffffff, 0xffee66];
       const flowerGeo = new THREE.SphereGeometry(0.008, 5, 4);
-      const flowerMat = new THREE.MeshBasicMaterial({
+      const flowerMat = new THREE.MeshLambertMaterial({
         color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
       });
       const flower = new THREE.Mesh(flowerGeo, flowerMat);
@@ -1666,7 +1666,7 @@ function createPond(): THREE.Group {
     stem.position.set(fx, stemH / 2, fz);
     g.add(stem);
     const flowerGeo = new THREE.SphereGeometry(0.012, 5, 4);
-    const flowerMat = new THREE.MeshBasicMaterial({
+    const flowerMat = new THREE.MeshLambertMaterial({
       color: wildColors[Math.floor(Math.random() * wildColors.length)],
     });
     const flower = new THREE.Mesh(flowerGeo, flowerMat);
@@ -2276,7 +2276,7 @@ function createGarden(): THREE.Group {
       g.add(stem);
       // Bloom
       const bloomGeo = new THREE.SphereGeometry(0.012, 5, 5);
-      const bloomMat = new THREE.MeshBasicMaterial({
+      const bloomMat = new THREE.MeshLambertMaterial({
         color: bedColors[Math.floor(Math.random() * bedColors.length)]
       });
       const bloom = new THREE.Mesh(bloomGeo, bloomMat);

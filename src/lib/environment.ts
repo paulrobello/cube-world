@@ -17,6 +17,7 @@ export class Environment {
   private sunGlowMat: THREE.SpriteMaterial;
   private sunLight: THREE.PointLight;
   private moon: THREE.Group;
+  private moonLight: THREE.DirectionalLight;
   private clouds: THREE.Group;
   private stars: THREE.Points;
   private starsMat: THREE.PointsMaterial;
@@ -150,6 +151,10 @@ export class Environment {
     this.moon.add(moonGlowSprite);
     this.moon.visible = false;
     this.group.add(this.moon);
+
+    // Moon directional light (dim blue-white)
+    this.moonLight = new THREE.DirectionalLight(0x8899cc, 0);
+    this.group.add(this.moonLight);
 
     // === Clouds ===
     this.clouds = new THREE.Group();
@@ -331,6 +336,9 @@ export class Environment {
       -Math.sin(sunAngle * 0.3) * moonDist * 0.3
     );
     this.moon.visible = this.moon.position.y > -2;
+    // Moonlight — dim illumination at night
+    this.moonLight.position.copy(this.moon.position).normalize();
+    this.moonLight.intensity = this.moon.visible ? (1 - dayFactor) * 0.15 : 0;
 
     // === Sky colors ===
     const topDay = new THREE.Color(0x1a6aaa);
