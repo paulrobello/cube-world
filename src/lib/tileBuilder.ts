@@ -1819,52 +1819,48 @@ function addParkPath(g: THREE.Group): void {
 }
 
 function addPlayground(g: THREE.Group, ox: number, oz: number): void {
-  const metalMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  const metalMat = new THREE.MeshLambertMaterial({ color: 0x4488cc });
   const woodMat = new THREE.MeshLambertMaterial({ color: 0x8b6b3a });
+  const redMat = new THREE.MeshLambertMaterial({ color: 0xdd4444 });
 
-  // Swing set — A-frame
-  const frameH = 0.12;
-  // Two A-frames
-  for (const dz of [-0.03, 0.03]) {
-    // Left leg
-    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, frameH, 4), metalMat);
-    legL.position.set(ox - 0.025, frameH / 2, oz + dz);
-    legL.rotation.z = 0.15;
-    g.add(legL);
-    // Right leg
-    const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, frameH, 4), metalMat);
-    legR.position.set(ox + 0.025, frameH / 2, oz + dz);
-    legR.rotation.z = -0.15;
-    g.add(legR);
-  }
-  // Top bar
-  const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4), metalMat);
-  topBar.rotation.x = Math.PI / 2;
-  topBar.position.set(ox, frameH, oz);
-  g.add(topBar);
-  // Seats (hanging)
-  for (const dz of [-0.015, 0.015]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.003, 0.01), woodMat);
-    seat.position.set(ox, frameH * 0.35, oz + dz);
-    g.add(seat);
-    // Chain
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.001, 0.001, frameH * 0.6, 3), metalMat);
-    chain.position.set(ox, frameH * 0.65, oz + dz);
-    g.add(chain);
+  // Play structure as a single unit — a climbing frame with slide
+  // Base platform
+  const platGeo = new THREE.BoxGeometry(0.08, 0.005, 0.08);
+  const plat = new THREE.Mesh(platGeo, woodMat);
+  plat.position.set(ox, 0.06, oz);
+  g.add(plat);
+
+  // Four support posts
+  for (const [dx, dz] of [[-0.035, -0.035], [0.035, -0.035], [-0.035, 0.035], [0.035, 0.035]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.06, 4), metalMat);
+    post.position.set(ox + dx, 0.03, oz + dz);
+    g.add(post);
   }
 
-  // Slide next to swings
-  const slideX = ox + 0.07;
-  const slideH = 0.1;
-  // Ladder
-  const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.005, slideH, 0.025), metalMat);
-  ladder.position.set(slideX + 0.02, slideH / 2, oz);
-  g.add(ladder);
-  // Ramp
-  const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.003, 0.08), new THREE.MeshLambertMaterial({ color: 0xdd4444 }));
-  ramp.position.set(slideX - 0.01, slideH * 0.5, oz);
-  ramp.rotation.z = 0.6;
-  g.add(ramp);
+  // Roof over platform
+  const roofGeo = new THREE.ConeGeometry(0.06, 0.03, 4);
+  const roof = new THREE.Mesh(roofGeo, redMat);
+  roof.position.set(ox, 0.09, oz);
+  roof.rotation.y = Math.PI / 4;
+  g.add(roof);
+
+  // Slide coming off one side
+  const slideGeo = new THREE.BoxGeometry(0.03, 0.003, 0.1);
+  const slide = new THREE.Mesh(slideGeo, redMat);
+  slide.position.set(ox, 0.035, oz + 0.08);
+  slide.rotation.x = -0.25;
+  g.add(slide);
+
+  // Tiny seesaw nearby
+  const pivotGeo = new THREE.ConeGeometry(0.008, 0.015, 6);
+  const pivot = new THREE.Mesh(pivotGeo, metalMat);
+  pivot.position.set(ox - 0.07, 0.0075, oz);
+  g.add(pivot);
+  const beamGeo = new THREE.BoxGeometry(0.08, 0.003, 0.015);
+  const beam = new THREE.Mesh(beamGeo, woodMat);
+  beam.position.set(ox - 0.07, 0.016, oz);
+  beam.rotation.z = 0.1; // slightly tilted
+  g.add(beam);
 }
 
 function addFountain(g: THREE.Group, ox: number, oz: number): void {
