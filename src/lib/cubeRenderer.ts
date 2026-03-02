@@ -55,6 +55,11 @@ export class CubeRenderer {
           const mesh = buildTileMesh(tile);
           mesh.position.set((col - 1) * TILE_SIZE, 0, (row - 1) * TILE_SIZE);
           faceGroup.add(mesh);
+
+          // Debug label: face[row,col]
+          const label = this.createTileLabel(`${faceId[0].toUpperCase()}[${row},${col}]`);
+          label.position.set((col - 1) * TILE_SIZE, 0.15, (row - 1) * TILE_SIZE);
+          faceGroup.add(label);
         }
       }
 
@@ -155,6 +160,25 @@ export class CubeRenderer {
     }
 
     return { chimneys, trees, intersections, stopSigns, nonRoadTiles };
+  }
+
+  private createTileLabel(text: string): THREE.Sprite {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 24px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 64, 32);
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(0.4, 0.2, 1);
+    return sprite;
   }
 }
 
