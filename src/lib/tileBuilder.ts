@@ -533,9 +533,19 @@ function createTrees(): THREE.Group {
   }
 
   const count = 1 + Math.floor(Math.random() * 2);
+  const treePlaced: { x: number; z: number }[] = [];
   for (let i = 0; i < count; i++) {
-    const x = (Math.random() - 0.5) * 0.5;
-    const z = (Math.random() - 0.5) * 0.5;
+    // Find a position with minimum spacing from other trees
+    let x = 0, z = 0;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      x = (Math.random() - 0.5) * 0.6;
+      z = (Math.random() - 0.5) * 0.6;
+      const tooClose = treePlaced.some(t =>
+        Math.hypot(t.x - x, t.z - z) < 0.3
+      );
+      if (!tooClose) break;
+    }
+    treePlaced.push({ x, z });
     const roll = Math.random();
     let tree: THREE.Group;
     if (roll < 0.33) {
