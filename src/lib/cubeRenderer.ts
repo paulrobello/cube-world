@@ -176,7 +176,7 @@ export class CubeRenderer {
     ctx.textBaseline = "middle";
     ctx.fillText(text, 64, 32);
     const tex = new THREE.CanvasTexture(canvas);
-    const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+    const mat = new THREE.SpriteMaterial({ map: tex, depthTest: true });
     const sprite = new THREE.Sprite(mat);
     sprite.scale.set(0.4, 0.2, 1);
     return sprite;
