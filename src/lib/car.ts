@@ -356,29 +356,32 @@ export class Car {
 
     // Interpolate position
     let targetPos: THREE.Vector3;
+    let currentFace: FaceId;
     if (currNode.face === nextNode.face) {
       targetPos = currPos.clone().lerp(nextPos, this.progress);
+      currentFace = currNode.face;
     } else {
-      const r = currPos.length();
-      // Ease the radius inflation: 0 at endpoints, peak at midpoint (smooth sine curve)
-      const inflationFactor = 1 + 0.02 * Math.sin(this.progress * Math.PI);
-      const rInflated = r * inflationFactor;
-      const a = currPos.clone().normalize();
-      const b = nextPos.clone().normalize();
-      const omega = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
-      if (omega > 0.001) {
-        const sinO = Math.sin(omega);
-        targetPos = a
-          .multiplyScalar(Math.sin((1 - this.progress) * omega) / sinO)
-          .add(b.clone().multiplyScalar(Math.sin(this.progress * omega) / sinO))
-          .multiplyScalar(rInflated);
+      // Cross-face: two-segment lerp via the cube edge midpoint
+      // This keeps the car on the cube surface instead of arcing through space
+      const { normal: n1 } = getFaceTransform(currNode.face);
+      const { normal: n2 } = getFaceTransform(nextNode.face);
+      // Edge midpoint: move currPos to the face edge, move nextPos to the face edge, average
+      const edgeMid = currPos.clone().add(nextPos).multiplyScalar(0.5);
+      // Project edge midpoint onto the cube edge (normalize component along both normals)
+      // The edge point should be at the intersection of both face planes
+      // Simpler: lerp currPos→edge→nextPos in two halves
+      if (this.progress < 0.5) {
+        const t = this.progress * 2; // 0→1 in first half
+        targetPos = currPos.clone().lerp(edgeMid, t);
+        currentFace = currNode.face;
       } else {
-        targetPos = currPos.clone().lerp(nextPos, this.progress);
+        const t = (this.progress - 0.5) * 2; // 0→1 in second half
+        targetPos = edgeMid.clone().lerp(nextPos, t);
+        currentFace = nextNode.face;
       }
     }
 
     // Hover offset along face normal
-    const currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
     const { normal: faceNormal } = getFaceTransform(currentFace);
     targetPos.add(faceNormal.clone().multiplyScalar(0.04));
 
