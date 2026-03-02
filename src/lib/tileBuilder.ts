@@ -855,7 +855,11 @@ function createBuilding(): THREE.Group {
   const isHouse = Math.random() > 0.5;
 
   if (isHouse) {
-    createHouse(g);
+    // House front faces +Z; rotate 180° so it faces -Z like commercial
+    const houseWrap = new THREE.Group();
+    createHouse(houseWrap);
+    houseWrap.rotation.y = Math.PI;
+    g.add(houseWrap);
   } else {
     createCommercialBuilding(g);
   }
@@ -2808,19 +2812,24 @@ function createSchool(): THREE.Group {
   // Grass base
   g.add(createBasePlane(0x4a7c59));
 
+  // Wrap content in sub-group rotated 180° so front faces -Z (matches commercial building convention)
+  const content = new THREE.Group();
+  content.rotation.y = Math.PI;
+  g.add(content);
+
   // School building (brick red)
   const buildingGeo = new THREE.BoxGeometry(0.45, 0.18, 0.3);
   const buildingMat = new THREE.MeshLambertMaterial({ color: 0x994433 });
   const building = new THREE.Mesh(buildingGeo, buildingMat);
   building.position.set(0, 0.09, -0.15);
-  g.add(building);
+  content.add(building);
 
   // Roof
   const roofGeo = new THREE.BoxGeometry(0.48, 0.02, 0.33);
   const roofMat = new THREE.MeshLambertMaterial({ color: 0x5a3a2a });
   const roofMesh = new THREE.Mesh(roofGeo, roofMat);
   roofMesh.position.set(0, 0.19, -0.15);
-  g.add(roofMesh);
+  content.add(roofMesh);
 
   // Windows (lit at night)
   const winMat = new THREE.MeshBasicMaterial({ color: 0x88bbdd });
@@ -2829,7 +2838,7 @@ function createSchool(): THREE.Group {
     const winGeo = new THREE.BoxGeometry(0.06, 0.05, 0.005);
     const win = new THREE.Mesh(winGeo, winMat);
     win.position.set(-0.12 + wx * 0.12, 0.11, -0.005);
-    g.add(win);
+    content.add(win);
   }
 
   // Door
@@ -2837,23 +2846,23 @@ function createSchool(): THREE.Group {
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x664422 });
   const door = new THREE.Mesh(doorGeo, doorMat);
   door.position.set(0, 0.04, 0.0);
-  g.add(door);
+  content.add(door);
 
   // Flag pole
   const poleGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.25, 4);
   const poleMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
   const pole = new THREE.Mesh(poleGeo, poleMat);
   pole.position.set(0.28, 0.125, 0.1);
-  g.add(pole);
+  content.add(pole);
   // Flag
   const flagGeo = new THREE.PlaneGeometry(0.06, 0.035);
   const flagMat = new THREE.MeshLambertMaterial({ color: 0xdd3333, side: THREE.DoubleSide });
   const flag = new THREE.Mesh(flagGeo, flagMat);
   flag.position.set(0.31, 0.23, 0.1);
-  g.add(flag);
+  content.add(flag);
 
   // Playground area (front yard) — reuse park playground style
-  addPlayground(g, 0, 0.3);
+  addPlayground(content, 0, 0.3);
 
   return g;
 }

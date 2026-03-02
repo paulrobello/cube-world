@@ -58,6 +58,22 @@ export class CubeRenderer {
       for (let row = 0; row < 3; row++) {
         for (let col = 0; col < 3; col++) {
           const tile = grid[row][col];
+
+          // Orient buildings/schools/construction to face adjacent roads
+          const frontFacing = ["building", "school"];
+          if (frontFacing.includes(tile.type) && tile.rotation === 0) {
+            const isRoad = (r: number, c: number) => {
+              if (r < 0 || r > 2 || c < 0 || c > 2) return false;
+              return grid[r][c].type.startsWith("road-");
+            };
+            // Building front faces -Z in local space (north = row-1)
+            // rotation applied as: group.rotation.y = -deg2rad(rotation)
+            if (isRoad(row - 1, col)) tile.rotation = 0;        // north (-Z) — default
+            else if (isRoad(row + 1, col)) tile.rotation = 180;  // south (+Z)
+            else if (isRoad(row, col + 1)) tile.rotation = 270;  // east (+X)
+            else if (isRoad(row, col - 1)) tile.rotation = 90;   // west (-X)
+          }
+
           const mesh = buildTileMesh(tile);
           mesh.position.set((col - 1) * TILE_SIZE, 0, (row - 1) * TILE_SIZE);
           faceGroup.add(mesh);
