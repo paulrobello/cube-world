@@ -284,16 +284,16 @@ function createRoadTurn(): THREE.Group {
   g.add(cornerBlock);
   g.add(westCurb);
 
-  // Inner curb arc — quarter circle from south edge to east edge
+  // Inner curb arc — quarter circle, thin white line
   const innerR = 0.08;
-  const innerSegs = 10;
+  const innerSegs = 12;
   for (let i = 0; i < innerSegs; i++) {
     const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
     const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
     const amid = (a0 + a1) / 2;
-    const arcLen = innerR * Math.abs(a1 - a0) + 0.01;
+    const arcLen = innerR * Math.abs(a1 - a0) * 1.1;
     const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(0.04, 0.004, arcLen),
+      new THREE.BoxGeometry(0.02, 0.004, Math.max(0.005, arcLen)),
       curbMat
     );
     curb.position.set(
