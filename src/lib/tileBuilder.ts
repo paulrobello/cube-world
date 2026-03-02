@@ -284,26 +284,7 @@ function createRoadTurn(): THREE.Group {
   g.add(cornerBlock);
   g.add(westCurb);
 
-  // Inner curb arc — quarter circle, thin white line
-  const innerR = 0.08;
-  const innerSegs = 12;
-  for (let i = 0; i < innerSegs; i++) {
-    const a0 = Math.PI - (Math.PI / 2) * (i / innerSegs);
-    const a1 = Math.PI - (Math.PI / 2) * ((i + 1) / innerSegs);
-    const amid = (a0 + a1) / 2;
-    const arcLen = innerR * Math.abs(a1 - a0) * 1.1;
-    const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(0.02, 0.004, Math.max(0.005, arcLen)),
-      curbMat
-    );
-    curb.position.set(
-      arcCX + innerR * Math.cos(amid),
-      0.003,
-      arcCZ + innerR * Math.sin(amid)
-    );
-    curb.rotation.y = -(amid - Math.PI / 2);
-    g.add(curb);
-  }
+  // Inner curb arc removed — clean look without inner corner marking
 
   // Road-edge curbs — outer edge of the two open sides (-Z and +X)
   // -Z opening: curb on the -X side of the road
