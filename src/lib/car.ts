@@ -361,24 +361,23 @@ export class Car {
       targetPos = currPos.clone().lerp(nextPos, this.progress);
       currentFace = currNode.face;
     } else {
-      // Cross-face: two-segment lerp via the cube edge midpoint
-      // This keeps the car on the cube surface instead of arcing through space
-      const { normal: n1 } = getFaceTransform(currNode.face);
-      const { normal: n2 } = getFaceTransform(nextNode.face);
-      // Edge midpoint: move currPos to the face edge, move nextPos to the face edge, average
-      const edgeMid = currPos.clone().add(nextPos).multiplyScalar(0.5);
-      // Project edge midpoint onto the cube edge (normalize component along both normals)
-      // The edge point should be at the intersection of both face planes
-      // Simpler: lerp currPos→edge→nextPos in two halves
-      if (this.progress < 0.5) {
-        const t = this.progress * 2; // 0→1 in first half
-        targetPos = currPos.clone().lerp(edgeMid, t);
-        currentFace = currNode.face;
+      // Cross-face: slerp around cube edge with radius inflation to clear corners
+      const r = currPos.length();
+      const inflationFactor = 1 + 0.08 * Math.sin(this.progress * Math.PI);
+      const rInflated = r * inflationFactor;
+      const a = currPos.clone().normalize();
+      const b = nextPos.clone().normalize();
+      const omega = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+      if (omega > 0.001) {
+        const sinO = Math.sin(omega);
+        targetPos = a
+          .multiplyScalar(Math.sin((1 - this.progress) * omega) / sinO)
+          .add(b.clone().multiplyScalar(Math.sin(this.progress * omega) / sinO))
+          .multiplyScalar(rInflated);
       } else {
-        const t = (this.progress - 0.5) * 2; // 0→1 in second half
-        targetPos = edgeMid.clone().lerp(nextPos, t);
-        currentFace = nextNode.face;
+        targetPos = currPos.clone().lerp(nextPos, this.progress);
       }
+      currentFace = this.progress < 0.5 ? currNode.face : nextNode.face;
     }
 
     // Hover offset along face normal
