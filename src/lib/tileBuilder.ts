@@ -2214,31 +2214,37 @@ function createFarm(): THREE.Group {
     }
   }
 
-  // Small barn/silo in corner
-  const barnGeo = new THREE.BoxGeometry(0.15, 0.12, 0.12);
+  // Barn in corner
+  const barnGeo = new THREE.BoxGeometry(0.28, 0.2, 0.22);
   const barnMat = new THREE.MeshLambertMaterial({ color: 0x8B2500 });
   const barn = new THREE.Mesh(barnGeo, barnMat);
-  barn.position.set(0.35, 0.06, 0.35);
+  barn.position.set(0.28, 0.1, 0.28);
   g.add(barn);
   // Barn roof
-  const roofGeo = new THREE.ConeGeometry(0.1, 0.06, 4);
+  const roofGeo = new THREE.ConeGeometry(0.2, 0.1, 4);
   const roofMat = new THREE.MeshLambertMaterial({ color: 0x5a3a1a });
   const roof = new THREE.Mesh(roofGeo, roofMat);
-  roof.position.set(0.35, 0.15, 0.35);
+  roof.position.set(0.28, 0.25, 0.28);
   roof.rotation.y = Math.PI / 4;
   g.add(roof);
+  // Barn door
+  const barnDoorGeo = new THREE.BoxGeometry(0.08, 0.12, 0.005);
+  const barnDoorMat = new THREE.MeshLambertMaterial({ color: 0x5a1800 });
+  const barnDoor = new THREE.Mesh(barnDoorGeo, barnDoorMat);
+  barnDoor.position.set(0.28, 0.06, 0.17);
+  g.add(barnDoor);
 
   // Silo
-  const siloGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8);
+  const siloGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.28, 8);
   const siloMat = new THREE.MeshLambertMaterial({ color: 0xaaaaaa });
   const silo = new THREE.Mesh(siloGeo, siloMat);
-  silo.position.set(0.25, 0.08, 0.38);
+  silo.position.set(0.1, 0.14, 0.35);
   g.add(silo);
   const siloCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.035, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.SphereGeometry(0.06, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
     new THREE.MeshLambertMaterial({ color: 0x999999 })
   );
-  siloCap.position.set(0.25, 0.16, 0.38);
+  siloCap.position.set(0.1, 0.28, 0.35);
   g.add(siloCap);
 
   return g;
