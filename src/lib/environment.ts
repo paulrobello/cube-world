@@ -308,13 +308,15 @@ export class Environment {
   private createBird(mat: THREE.MeshBasicMaterial): THREE.Mesh {
     // Simple V-shape bird using a custom geometry
     const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.lineTo(-0.15, 0.06);
-    shape.lineTo(-0.05, 0);
-    shape.lineTo(0, 0.02);
-    shape.lineTo(0.05, 0);
+    shape.moveTo(-0.15, 0.06);
+    shape.lineTo(-0.02, 0);
+    shape.lineTo(0, 0.01);
+    shape.lineTo(0.02, 0);
     shape.lineTo(0.15, 0.06);
-    shape.lineTo(0, 0);
+    shape.lineTo(0.02, 0.015);
+    shape.lineTo(0, 0.025);
+    shape.lineTo(-0.02, 0.015);
+    shape.lineTo(-0.15, 0.06);
     const geo = new THREE.ShapeGeometry(shape);
     const bird = new THREE.Mesh(geo, mat);
     bird.scale.setScalar(0.375);
