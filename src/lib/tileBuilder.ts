@@ -2707,29 +2707,54 @@ function createGolf(): THREE.Group {
   flag.position.set(0.08, 0.08, 0.08);
   g.add(flag);
 
-  // Sand bunker — small, top-left
-  const lipMat = new THREE.MeshLambertMaterial({ color: 0x5a9a5a });
-  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.01, 10), lipMat);
-  lip.position.set(-0.12, 0.005, -0.12);
-  g.add(lip);
-  const sandMat = new THREE.MeshLambertMaterial({ color: 0xddcc88 });
-  const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 10), sandMat);
-  sand.position.set(-0.12, 0.003, -0.12);
-  g.add(sand);
+  // Sand bunker — organic pond shape with sand texture, top-left
+  {
+    const bunkerShape = new THREE.Shape();
+    const bPts = 10;
+    const bBaseR = 0.05 + Math.random() * 0.02;
+    const bRadii: number[] = [];
+    for (let i = 0; i < bPts; i++) bRadii.push(bBaseR + (Math.random() - 0.5) * 0.02);
+    for (let i = 0; i <= bPts; i++) {
+      const idx = i % bPts;
+      const angle = (idx / bPts) * Math.PI * 2;
+      const x = Math.cos(angle) * bRadii[idx];
+      const y = Math.sin(angle) * bRadii[idx];
+      if (i === 0) bunkerShape.moveTo(x, y); else bunkerShape.lineTo(x, y);
+    }
+    const bunkerMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(bunkerShape),
+      new THREE.MeshLambertMaterial({ color: 0xddcc88 })
+    );
+    bunkerMesh.rotation.x = -Math.PI / 2;
+    bunkerMesh.position.set(-0.12, 0.004, -0.12);
+    g.add(bunkerMesh);
+  }
 
-  // Water hazard — small, bottom-left
-  const shoreMat = new THREE.MeshLambertMaterial({ color: 0x6a8a5a });
-  const shore = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.008, 10), shoreMat);
-  shore.position.set(-0.15, 0.004, 0.15);
-  g.add(shore);
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0x2266aa, clearcoat: 1.0, roughness: 0.05,
-    metalness: 0.15, transparent: true, opacity: 0.8,
-  });
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.005, 10), waterMat);
-  water.position.set(-0.15, 0.005, 0.15);
-  pondMeshes.push(water);
-  g.add(water);
+  // Water hazard — organic pond shape, bottom-left
+  {
+    const hazardShape = new THREE.Shape();
+    const hPts = 10;
+    const hBaseR = 0.04 + Math.random() * 0.02;
+    const hRadii: number[] = [];
+    for (let i = 0; i < hPts; i++) hRadii.push(hBaseR + (Math.random() - 0.5) * 0.02);
+    for (let i = 0; i <= hPts; i++) {
+      const idx = i % hPts;
+      const angle = (idx / hPts) * Math.PI * 2;
+      const x = Math.cos(angle) * hRadii[idx];
+      const y = Math.sin(angle) * hRadii[idx];
+      if (i === 0) hazardShape.moveTo(x, y); else hazardShape.lineTo(x, y);
+    }
+    const waterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2266aa, clearcoat: 1.0, roughness: 0.05,
+      metalness: 0.15, transparent: true, opacity: 0.78,
+      clearcoatRoughness: 0.1,
+    });
+    const water = new THREE.Mesh(new THREE.ShapeGeometry(hazardShape), waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(-0.15, 0.005, 0.15);
+    pondMeshes.push(water);
+    g.add(water);
+  }
 
   // One small tree in corner
   const tree = createDeciduousTree(false);
