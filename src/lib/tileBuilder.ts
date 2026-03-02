@@ -279,22 +279,25 @@ function createRoadTurn(): THREE.Group {
   g.add(westCurb);
 
   // Inner curb arc — thin white quarter circle at the open corner
-  // Inner curb arc — use a single curved shape instead of box segments
+  // Inner curb arc — ShapeGeometry ring in XZ plane
+  // Shape is drawn in XY, then rotated -PI/2 around X to lay flat
+  // After rotation: shape X → world X, shape Y → world Z (negated by rotation)
   const innerR = 0.04;
-  const arcShape = new THREE.Shape();
-  const outerR = innerR + 0.01; // line thickness
+  const outerR = innerR + 0.01;
   const innerRR = innerR - 0.01;
-  // Draw outer arc then inner arc (reverse) to create a ring segment
+  const arcShape = new THREE.Shape();
   const pts = 16;
+  // In shape space: use arcCX for X, -arcCZ for Y (since rotation flips Z)
+  const sx = arcCX, sy = -arcCZ; // (0.5, 0.5)
   for (let i = 0; i <= pts; i++) {
     const angle = Math.PI - (Math.PI / 2) * (i / pts);
-    const x = arcCX + outerR * Math.cos(angle);
-    const y = arcCZ + outerR * Math.sin(angle);
+    const x = sx + outerR * Math.cos(angle);
+    const y = sy - outerR * Math.sin(angle);
     if (i === 0) arcShape.moveTo(x, y); else arcShape.lineTo(x, y);
   }
   for (let i = pts; i >= 0; i--) {
     const angle = Math.PI - (Math.PI / 2) * (i / pts);
-    arcShape.lineTo(arcCX + innerRR * Math.cos(angle), arcCZ + innerRR * Math.sin(angle));
+    arcShape.lineTo(sx + innerRR * Math.cos(angle), sy - innerRR * Math.sin(angle));
   }
   arcShape.closePath();
   const arcMesh = new THREE.Mesh(
