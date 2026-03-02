@@ -2502,21 +2502,19 @@ function createCemetery(): THREE.Group {
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
   trunk.position.set(0.35, 0.075, -0.1);
   g.add(trunk);
-  // Bare branches — anchored to trunk top
+  // Bare branches — anchored to trunk top using pivot groups
   const branchMat = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
   const trunkTopX = 0.35, trunkTopY = 0.15, trunkTopZ = -0.1;
   for (let b = 0; b < 4; b++) {
     const angle = (b / 4) * Math.PI * 2 + Math.random() * 0.5;
     const bLen = 0.06 + Math.random() * 0.04;
-    const tiltAngle = 0.5 + Math.random() * 0.4; // angle from vertical
+    const tiltAngle = 0.5 + Math.random() * 0.4;
     const branchGeo = new THREE.CylinderGeometry(0.002, 0.005, bLen, 3);
+    // Offset geometry so bottom of cylinder is at origin
+    branchGeo.translate(0, bLen / 2, 0);
     const branch = new THREE.Mesh(branchGeo, branchMat);
-    // Position at trunk top, offset by half length along tilt direction
-    branch.position.set(
-      trunkTopX + Math.cos(angle) * Math.sin(tiltAngle) * bLen * 0.5,
-      trunkTopY + Math.cos(tiltAngle) * bLen * 0.5,
-      trunkTopZ + Math.sin(angle) * Math.sin(tiltAngle) * bLen * 0.5
-    );
+    // Place at trunk top, rotate outward
+    branch.position.set(trunkTopX, trunkTopY, trunkTopZ);
     branch.rotation.z = Math.cos(angle) * tiltAngle;
     branch.rotation.x = Math.sin(angle) * tiltAngle;
     g.add(branch);
