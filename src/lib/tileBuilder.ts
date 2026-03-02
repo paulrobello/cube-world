@@ -2156,14 +2156,19 @@ export function updateTileNightEffects(dayFactor: number, elapsed: number): void
   // Cemetery ghosts: bob and pulse opacity at night
   for (const ghost of cemeteryGhosts) {
     const nightIntensity = 1 - dayFactor;
-    const mat = ghost.mesh.material as THREE.MeshBasicMaterial;
-    // Only visible at night
-    mat.opacity = nightIntensity * (0.25 + Math.sin(elapsed * 1.5 + ghost.phase) * 0.15);
+    const ghostOpacity = nightIntensity * (0.4 + Math.sin(elapsed * 1.5 + ghost.phase) * 0.2);
     const parentGroup = ghost.mesh.userData.ghostGroup as THREE.Group | undefined;
     if (parentGroup) {
+      parentGroup.visible = nightIntensity > 0.1;
       parentGroup.position.y = ghost.baseY + Math.sin(elapsed * 0.8 + ghost.phase) * 0.03;
-      // Gentle drift
       parentGroup.position.x += Math.sin(elapsed * 0.5 + ghost.phase) * 0.0001;
+      // Update opacity on all ghost meshes
+      parentGroup.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material) {
+          const m = child.material as THREE.MeshBasicMaterial;
+          if (m.transparent) m.opacity = ghostOpacity;
+        }
+      });
     }
   }
 
