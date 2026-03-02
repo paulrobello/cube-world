@@ -590,7 +590,7 @@ panelBody.appendChild(
 );
 
 // --- Audio ---
-const savedMute = localStorage.getItem("cw-mute") === "true";
+const savedMute = localStorage.getItem("cw-mute") !== "false";
 const muteBtn = makeBtn(savedMute ? "🔇 Sound" : "🔊 Sound", () => {
   audio.init(); // init on first interaction
   const muted = audio.toggleMute();
