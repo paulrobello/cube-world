@@ -6,7 +6,7 @@ interface PathNode {
   col: number;
 }
 
-const SCENERY_TYPES = ["grass", "trees", "building", "pond", "park"] as const;
+const SCENERY_TYPES = ["grass", "trees", "building", "pond", "park", "farm", "garden", "construction", "cemetery", "school"] as const;
 
 /**
  * Generate a road path that snakes across the cube faces.
@@ -456,21 +456,36 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
   const faces: FaceId[] = ["top", "bottom", "front", "back", "left", "right"];
   const grids: Record<FaceId, FaceGrid> = {} as any;
 
-  const NON_POND_SCENERY: TileType[] = ["grass", "trees", "building", "park"];
+  const NON_POND_SCENERY: TileType[] = ["grass", "trees", "building", "park", "farm", "garden", "construction", "cemetery", "school"];
 
   for (const f of faces) {
     grids[f] = [];
     for (let r = 0; r < 3; r++) {
       grids[f][r] = [];
       for (let c = 0; c < 3; c++) {
-        // Park tiles are less common (~15% of scenery)
+        // Weighted scenery distribution
         let type: TileType;
         const roll = Math.random();
-        if (roll < 0.15) {
+        if (roll < 0.20) {
+          type = "grass";
+        } else if (roll < 0.35) {
+          type = "trees";
+        } else if (roll < 0.48) {
+          type = "building";
+        } else if (roll < 0.56) {
+          type = "pond";
+        } else if (roll < 0.64) {
           type = "park";
+        } else if (roll < 0.72) {
+          type = "farm";
+        } else if (roll < 0.80) {
+          type = "garden";
+        } else if (roll < 0.87) {
+          type = "construction";
+        } else if (roll < 0.94) {
+          type = "cemetery";
         } else {
-          const baseTypes: TileType[] = ["grass", "trees", "building", "pond"];
-          type = baseTypes[Math.floor(Math.random() * baseTypes.length)];
+          type = "school";
         }
         grids[f][r][c] = { type, rotation: 0 };
       }

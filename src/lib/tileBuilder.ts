@@ -47,6 +47,7 @@ export function resetTileTracking(): void {
   streetLightMaterials.length = 0;
   pondMeshes.length = 0;
   pondDucks.length = 0;
+  cemeteryGhosts.length = 0;
 }
 
 /** Build a 3D mesh for a single tile */
@@ -80,6 +81,21 @@ export function buildTileMesh(tile: Tile): THREE.Group {
       break;
     case "park":
       group.add(createPark());
+      break;
+    case "farm":
+      group.add(createFarm());
+      break;
+    case "garden":
+      group.add(createGarden());
+      break;
+    case "construction":
+      group.add(createConstruction());
+      break;
+    case "cemetery":
+      group.add(createCemetery());
+      break;
+    case "school":
+      group.add(createSchool());
       break;
   }
 
@@ -2137,6 +2153,20 @@ export function updateTileNightEffects(dayFactor: number, elapsed: number): void
     pond.position.y = 0.005 + Math.sin(elapsed * 0.9 + pond.position.x * 5) * 0.002;
   }
 
+  // Cemetery ghosts: bob and pulse opacity at night
+  for (const ghost of cemeteryGhosts) {
+    const nightIntensity = 1 - dayFactor;
+    const mat = ghost.mesh.material as THREE.MeshBasicMaterial;
+    // Only visible at night
+    mat.opacity = nightIntensity * (0.25 + Math.sin(elapsed * 1.5 + ghost.phase) * 0.15);
+    const parentGroup = ghost.mesh.userData.ghostGroup as THREE.Group | undefined;
+    if (parentGroup) {
+      parentGroup.position.y = ghost.baseY + Math.sin(elapsed * 0.8 + ghost.phase) * 0.03;
+      // Gentle drift
+      parentGroup.position.x += Math.sin(elapsed * 0.5 + ghost.phase) * 0.0001;
+    }
+  }
+
   // Ducks: circle around pond center
   for (const duck of pondDucks) {
     duck.angle += duck.speed * 0.016; // ~per frame at 60fps
@@ -2144,4 +2174,456 @@ export function updateTileNightEffects(dayFactor: number, elapsed: number): void
     duck.mesh.position.z = duck.cz + Math.sin(duck.angle) * duck.radius;
     duck.mesh.rotation.y = duck.angle + Math.PI / 2;
   }
+}
+
+// =====================================================================
+// FARM TILE
+// =====================================================================
+function createFarm(): THREE.Group {
+  const g = new THREE.Group();
+  // Dirt base
+  g.add(createBasePlane(0x8B7355));
+
+  // Crop rows
+  const rowColors = [0x5a8c3a, 0x4a7c2a, 0x6a9c4a];
+  for (let r = 0; r < 5; r++) {
+    const z = -0.35 + r * 0.16;
+    const color = rowColors[r % rowColors.length];
+    // Row mound
+    const moundGeo = new THREE.BoxGeometry(0.75, 0.025, 0.06);
+    const moundMat = new THREE.MeshLambertMaterial({ color: 0x6b5b3a });
+    const mound = new THREE.Mesh(moundGeo, moundMat);
+    mound.position.set(0, 0.012, z);
+    g.add(mound);
+    // Little crop plants along the row
+    const plantCount = 6 + Math.floor(Math.random() * 3);
+    for (let p = 0; p < plantCount; p++) {
+      const x = -0.32 + (p / plantCount) * 0.64 + (Math.random() - 0.5) * 0.04;
+      const height = 0.03 + Math.random() * 0.04;
+      const cropGeo = new THREE.ConeGeometry(0.012, height, 4);
+      const cropMat = new THREE.MeshLambertMaterial({ color });
+      const crop = new THREE.Mesh(cropGeo, cropMat);
+      crop.position.set(x, 0.025 + height / 2, z);
+      g.add(crop);
+    }
+  }
+
+  // Small barn/silo in corner
+  const barnGeo = new THREE.BoxGeometry(0.15, 0.12, 0.12);
+  const barnMat = new THREE.MeshLambertMaterial({ color: 0x8B2500 });
+  const barn = new THREE.Mesh(barnGeo, barnMat);
+  barn.position.set(0.35, 0.06, 0.35);
+  g.add(barn);
+  // Barn roof
+  const roofGeo = new THREE.ConeGeometry(0.1, 0.06, 4);
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x5a3a1a });
+  const roof = new THREE.Mesh(roofGeo, roofMat);
+  roof.position.set(0.35, 0.15, 0.35);
+  roof.rotation.y = Math.PI / 4;
+  g.add(roof);
+
+  // Silo
+  const siloGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8);
+  const siloMat = new THREE.MeshLambertMaterial({ color: 0xaaaaaa });
+  const silo = new THREE.Mesh(siloGeo, siloMat);
+  silo.position.set(0.25, 0.08, 0.38);
+  g.add(silo);
+  const siloCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.035, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: 0x999999 })
+  );
+  siloCap.position.set(0.25, 0.16, 0.38);
+  g.add(siloCap);
+
+  return g;
+}
+
+// =====================================================================
+// GARDEN TILE
+// =====================================================================
+function createGarden(): THREE.Group {
+  const g = new THREE.Group();
+  // Light green grass base
+  g.add(createBasePlane(0x5a9c5a));
+
+  // Circular flower beds
+  const bedColors = [0xff6688, 0xffaa44, 0xcc66ff, 0xff4466, 0xffff66, 0x88ccff];
+  const bedPositions = [
+    [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]
+  ];
+  for (const [bx, bz] of bedPositions) {
+    // Dirt ring
+    const ringGeo = new THREE.RingGeometry(0.08, 0.12, 12);
+    const ringMat = new THREE.MeshLambertMaterial({ color: 0x7a6a4a, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(bx, 0.002, bz);
+    g.add(ring);
+
+    // Flowers in bed
+    const flowerCount = 5 + Math.floor(Math.random() * 4);
+    for (let f = 0; f < flowerCount; f++) {
+      const angle = (f / flowerCount) * Math.PI * 2 + Math.random() * 0.3;
+      const r = 0.04 + Math.random() * 0.06;
+      const fx = bx + Math.cos(angle) * r;
+      const fz = bz + Math.sin(angle) * r;
+      const height = 0.02 + Math.random() * 0.03;
+      // Stem
+      const stemGeo = new THREE.CylinderGeometry(0.003, 0.003, height, 3);
+      const stemMat = new THREE.MeshLambertMaterial({ color: 0x3a7a3a });
+      const stem = new THREE.Mesh(stemGeo, stemMat);
+      stem.position.set(fx, height / 2, fz);
+      g.add(stem);
+      // Bloom
+      const bloomGeo = new THREE.SphereGeometry(0.012, 5, 5);
+      const bloomMat = new THREE.MeshBasicMaterial({
+        color: bedColors[Math.floor(Math.random() * bedColors.length)]
+      });
+      const bloom = new THREE.Mesh(bloomGeo, bloomMat);
+      bloom.position.set(fx, height + 0.01, fz);
+      g.add(bloom);
+    }
+  }
+
+  // Center fountain
+  const basinGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.03, 12);
+  const basinMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  const basin = new THREE.Mesh(basinGeo, basinMat);
+  basin.position.set(0, 0.015, 0);
+  g.add(basin);
+  // Water in basin
+  const waterGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.01, 12);
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x4488cc, clearcoat: 1.0, roughness: 0.1, transparent: true, opacity: 0.8
+  });
+  const water = new THREE.Mesh(waterGeo, waterMat);
+  water.position.set(0, 0.03, 0);
+  g.add(water);
+  // Fountain spout
+  const spoutGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6);
+  const spoutMat = new THREE.MeshLambertMaterial({ color: 0x777777 });
+  const spout = new THREE.Mesh(spoutGeo, spoutMat);
+  spout.position.set(0, 0.06, 0);
+  g.add(spout);
+
+  // Cobblestone path (cross shape)
+  const pathMat = new THREE.MeshLambertMaterial({ color: 0x999988 });
+  for (const [px, pz] of [[0, -0.35], [0, 0.35], [-0.35, 0], [0.35, 0]] as [number, number][]) {
+    const dx = px === 0 ? 0.04 : 0.15;
+    const dz = pz === 0 ? 0.04 : 0.15;
+    const pathGeo = new THREE.BoxGeometry(dx * 2, 0.005, dz * 2);
+    const pathMesh = new THREE.Mesh(pathGeo, pathMat);
+    pathMesh.position.set(px / 2, 0.002, pz / 2);
+    g.add(pathMesh);
+  }
+
+  return g;
+}
+
+// =====================================================================
+// CONSTRUCTION TILE
+// =====================================================================
+function createConstruction(): THREE.Group {
+  const g = new THREE.Group();
+  // Dirt/gravel base
+  g.add(createBasePlane(0x9a8a6a));
+
+  // Foundation outline
+  const foundGeo = new THREE.BoxGeometry(0.5, 0.02, 0.5);
+  const foundMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  const foundation = new THREE.Mesh(foundGeo, foundMat);
+  foundation.position.set(-0.05, 0.01, -0.05);
+  g.add(foundation);
+
+  // Steel beams (vertical)
+  const beamMat = new THREE.MeshLambertMaterial({ color: 0xcc8833 });
+  const beamPositions = [[-0.25, -0.25], [0.15, -0.25], [-0.25, 0.15], [0.15, 0.15]];
+  for (const [bx, bz] of beamPositions) {
+    const beamGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.25, 5);
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.set(bx, 0.135, bz);
+    g.add(beam);
+  }
+
+  // Horizontal beam across top
+  const hBeamGeo = new THREE.BoxGeometry(0.42, 0.015, 0.015);
+  const hBeam = new THREE.Mesh(hBeamGeo, beamMat);
+  hBeam.position.set(-0.05, 0.26, -0.25);
+  g.add(hBeam);
+  const hBeam2 = new THREE.Mesh(hBeamGeo, beamMat);
+  hBeam2.position.set(-0.05, 0.26, 0.15);
+  g.add(hBeam2);
+
+  // Crane (tall pole + arm)
+  const craneMat = new THREE.MeshLambertMaterial({ color: 0xddaa22 });
+  const craneBase = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.4, 6), craneMat);
+  craneBase.position.set(0.3, 0.2, 0.3);
+  g.add(craneBase);
+  const craneArm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.012, 0.012), craneMat);
+  craneArm.position.set(0.12, 0.4, 0.3);
+  g.add(craneArm);
+  // Crane cable
+  const cableGeo = new THREE.CylinderGeometry(0.003, 0.003, 0.15, 3);
+  const cableMat = new THREE.MeshLambertMaterial({ color: 0x555555 });
+  const cable = new THREE.Mesh(cableGeo, cableMat);
+  cable.position.set(0.0, 0.32, 0.3);
+  g.add(cable);
+
+  // Orange barriers
+  const barrierMat = new THREE.MeshLambertMaterial({ color: 0xff6600 });
+  for (let i = 0; i < 3; i++) {
+    const x = -0.35 + i * 0.25;
+    const barrierGeo = new THREE.BoxGeometry(0.15, 0.04, 0.02);
+    const barrier = new THREE.Mesh(barrierGeo, barrierMat);
+    barrier.position.set(x, 0.04, 0.4);
+    g.add(barrier);
+    // Barrier legs
+    const legGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.04, 4);
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+    for (const lx of [-0.05, 0.05]) {
+      const leg = new THREE.Mesh(legGeo, legMat);
+      leg.position.set(x + lx, 0.02, 0.4);
+      g.add(leg);
+    }
+  }
+
+  // Pile of dirt
+  const dirtGeo = new THREE.SphereGeometry(0.08, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  const dirtMat = new THREE.MeshLambertMaterial({ color: 0x7a6a4a });
+  const dirt = new THREE.Mesh(dirtGeo, dirtMat);
+  dirt.position.set(0.3, 0, -0.3);
+  g.add(dirt);
+
+  return g;
+}
+
+// =====================================================================
+// CEMETERY TILE (with ghosts tracked for animation)
+// =====================================================================
+export const cemeteryGhosts: { mesh: THREE.Mesh; baseY: number; phase: number }[] = [];
+
+function createCemetery(): THREE.Group {
+  const g = new THREE.Group();
+  // Dark grass base
+  g.add(createBasePlane(0x3a5a3a));
+
+  // Headstones
+  const stoneMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  const stoneDarkMat = new THREE.MeshLambertMaterial({ color: 0x666666 });
+  const stonePositions = [
+    [-0.25, -0.25], [-0.05, -0.25], [0.15, -0.25],
+    [-0.25, 0], [-0.05, 0], [0.15, 0],
+    [-0.25, 0.25], [0.15, 0.25],
+  ];
+  for (const [sx, sz] of stonePositions) {
+    const w = 0.04 + Math.random() * 0.02;
+    const h = 0.04 + Math.random() * 0.04;
+    const stoneGeo = new THREE.BoxGeometry(w, h, 0.015);
+    const mat = Math.random() > 0.5 ? stoneMat : stoneDarkMat;
+    const stone = new THREE.Mesh(stoneGeo, mat);
+    stone.position.set(sx + (Math.random() - 0.5) * 0.04, h / 2, sz + (Math.random() - 0.5) * 0.04);
+    g.add(stone);
+    // Rounded top
+    const topGeo = new THREE.SphereGeometry(w / 2, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+    const top = new THREE.Mesh(topGeo, mat);
+    top.position.set(stone.position.x, h, stone.position.z);
+    g.add(top);
+  }
+
+  // Spooky dead tree
+  const trunkGeo = new THREE.CylinderGeometry(0.01, 0.02, 0.15, 5);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x3a2a1a });
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.position.set(0.35, 0.075, -0.1);
+  g.add(trunk);
+  // Bare branches
+  const branchMat = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
+  for (let b = 0; b < 4; b++) {
+    const angle = (b / 4) * Math.PI * 2 + Math.random() * 0.5;
+    const bLen = 0.06 + Math.random() * 0.04;
+    const branchGeo = new THREE.CylinderGeometry(0.003, 0.005, bLen, 3);
+    const branch = new THREE.Mesh(branchGeo, branchMat);
+    branch.position.set(
+      0.35 + Math.cos(angle) * bLen * 0.4,
+      0.14 + Math.random() * 0.03,
+      -0.1 + Math.sin(angle) * bLen * 0.4
+    );
+    branch.rotation.z = Math.cos(angle) * 0.6;
+    branch.rotation.x = Math.sin(angle) * 0.6;
+    g.add(branch);
+  }
+
+  // Ghosts (translucent floating figures)
+  const ghostCount = 1 + Math.floor(Math.random() * 2);
+  const ghostMat = new THREE.MeshBasicMaterial({
+    color: 0xccddff,
+    transparent: true,
+    opacity: 0.35,
+  });
+  for (let i = 0; i < ghostCount; i++) {
+    const gx = (Math.random() - 0.5) * 0.5;
+    const gz = (Math.random() - 0.5) * 0.5;
+    const ghostGroup = new THREE.Group();
+
+    // Ghost body (tapered cone)
+    const bodyGeo = new THREE.ConeGeometry(0.025, 0.07, 6);
+    const body = new THREE.Mesh(bodyGeo, ghostMat);
+    body.position.y = 0.035;
+    ghostGroup.add(body);
+
+    // Ghost head
+    const headGeo = new THREE.SphereGeometry(0.018, 6, 6);
+    const head = new THREE.Mesh(headGeo, ghostMat);
+    head.position.y = 0.075;
+    ghostGroup.add(head);
+
+    // Eyes (dark)
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222244 });
+    const eyeGeo = new THREE.SphereGeometry(0.005, 4, 4);
+    for (const ex of [-0.007, 0.007]) {
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      eye.position.set(ex, 0.078, 0.015);
+      ghostGroup.add(eye);
+    }
+
+    ghostGroup.position.set(gx, 0.08, gz);
+
+    // Track ghost body mesh for animation (bob + fade)
+    cemeteryGhosts.push({
+      mesh: body,
+      baseY: 0.08,
+      phase: Math.random() * Math.PI * 2,
+    });
+
+    // Store reference to group for position animation
+    body.userData.ghostGroup = ghostGroup;
+
+    g.add(ghostGroup);
+  }
+
+  // Iron fence segments along edges
+  const fenceMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
+  for (let i = 0; i < 8; i++) {
+    const x = -0.4 + (i / 7) * 0.8;
+    const postGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.06, 4);
+    const post = new THREE.Mesh(postGeo, fenceMat);
+    post.position.set(x, 0.03, -0.45);
+    g.add(post);
+    // Spike top
+    const spikeGeo = new THREE.ConeGeometry(0.006, 0.015, 4);
+    const spike = new THREE.Mesh(spikeGeo, fenceMat);
+    spike.position.set(x, 0.065, -0.45);
+    g.add(spike);
+  }
+  // Horizontal rail
+  const railGeo = new THREE.BoxGeometry(0.82, 0.004, 0.004);
+  const rail = new THREE.Mesh(railGeo, fenceMat);
+  rail.position.set(0, 0.04, -0.45);
+  g.add(rail);
+
+  return g;
+}
+
+// =====================================================================
+// SCHOOL TILE
+// =====================================================================
+function createSchool(): THREE.Group {
+  const g = new THREE.Group();
+  // Grass base
+  g.add(createBasePlane(0x4a7c59));
+
+  // School building (brick red)
+  const buildingGeo = new THREE.BoxGeometry(0.45, 0.18, 0.3);
+  const buildingMat = new THREE.MeshLambertMaterial({ color: 0x994433 });
+  const building = new THREE.Mesh(buildingGeo, buildingMat);
+  building.position.set(0, 0.09, -0.15);
+  g.add(building);
+
+  // Roof
+  const roofGeo = new THREE.BoxGeometry(0.48, 0.02, 0.33);
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x5a3a2a });
+  const roofMesh = new THREE.Mesh(roofGeo, roofMat);
+  roofMesh.position.set(0, 0.19, -0.15);
+  g.add(roofMesh);
+
+  // Windows (lit at night)
+  const winMat = new THREE.MeshBasicMaterial({ color: 0x88bbdd });
+  windowMaterials.push(winMat);
+  for (let wx = 0; wx < 3; wx++) {
+    const winGeo = new THREE.BoxGeometry(0.06, 0.05, 0.005);
+    const win = new THREE.Mesh(winGeo, winMat);
+    win.position.set(-0.12 + wx * 0.12, 0.11, -0.005);
+    g.add(win);
+  }
+
+  // Door
+  const doorGeo = new THREE.BoxGeometry(0.06, 0.08, 0.005);
+  const doorMat = new THREE.MeshLambertMaterial({ color: 0x664422 });
+  const door = new THREE.Mesh(doorGeo, doorMat);
+  door.position.set(0, 0.04, 0.0);
+  g.add(door);
+
+  // Flag pole
+  const poleGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.25, 4);
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  const pole = new THREE.Mesh(poleGeo, poleMat);
+  pole.position.set(0.28, 0.125, 0.1);
+  g.add(pole);
+  // Flag
+  const flagGeo = new THREE.PlaneGeometry(0.06, 0.035);
+  const flagMat = new THREE.MeshBasicMaterial({ color: 0xdd3333, side: THREE.DoubleSide });
+  const flag = new THREE.Mesh(flagGeo, flagMat);
+  flag.position.set(0.31, 0.23, 0.1);
+  g.add(flag);
+
+  // Playground area (front)
+  // Swing set
+  const swingMat = new THREE.MeshLambertMaterial({ color: 0x4488cc });
+  const swingFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.005, 0.005), swingMat);
+  swingFrame.position.set(-0.15, 0.12, 0.3);
+  g.add(swingFrame);
+  // Swing legs
+  for (const sx of [-0.23, -0.07]) {
+    const legGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.12, 4);
+    const leg = new THREE.Mesh(legGeo, swingMat);
+    leg.position.set(sx, 0.06, 0.3);
+    g.add(leg);
+  }
+  // Swing seats (chains + seat)
+  for (const sx of [-0.19, -0.11]) {
+    const chainGeo = new THREE.CylinderGeometry(0.002, 0.002, 0.07, 3);
+    const chainMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+    const chain = new THREE.Mesh(chainGeo, chainMat);
+    chain.position.set(sx, 0.085, 0.3);
+    g.add(chain);
+    const seatGeo = new THREE.BoxGeometry(0.03, 0.004, 0.015);
+    const seatMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
+    const seat = new THREE.Mesh(seatGeo, seatMat);
+    seat.position.set(sx, 0.05, 0.3);
+    g.add(seat);
+  }
+
+  // Slide
+  const slideMat = new THREE.MeshLambertMaterial({ color: 0xdd6622 });
+  // Slide platform
+  const platGeo = new THREE.BoxGeometry(0.06, 0.005, 0.06);
+  const plat = new THREE.Mesh(platGeo, slideMat);
+  plat.position.set(0.2, 0.08, 0.3);
+  g.add(plat);
+  // Slide ramp
+  const rampGeo = new THREE.BoxGeometry(0.04, 0.005, 0.12);
+  const ramp = new THREE.Mesh(rampGeo, slideMat);
+  ramp.position.set(0.2, 0.04, 0.38);
+  ramp.rotation.x = -0.35;
+  g.add(ramp);
+  // Ladder
+  const ladderGeo = new THREE.BoxGeometry(0.005, 0.08, 0.005);
+  const ladderMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+  for (const lx of [0.17, 0.23]) {
+    const ladder = new THREE.Mesh(ladderGeo, ladderMat);
+    ladder.position.set(lx, 0.04, 0.27);
+    g.add(ladder);
+  }
+
+  return g;
 }

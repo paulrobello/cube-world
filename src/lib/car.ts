@@ -456,6 +456,11 @@ export class Car {
       park: "🌳",
       pond: "🎣",
       trees: "🌲",
+      farm: "🌾",
+      garden: "🌻",
+      construction: "🏗️",
+      cemetery: "🪦",
+      school: "🏫",
     };
     const usedTiles = new Set<string>();
 
