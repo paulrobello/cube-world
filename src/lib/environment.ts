@@ -482,7 +482,14 @@ export class Environment {
       ny = ny2; nz = nz2;
       const nx3 = nx * cosZ - ny * sinZ; const ny3 = nx * sinZ + ny * cosZ;
       nx = nx3; ny = ny3;
-      flock.group.lookAt(nx, ny, nz);
+      // Orient birds: forward = travel direction, up = outward from cube center
+      const pos = flock.group.position;
+      const forward = new THREE.Vector3(nx - pos.x, ny - pos.y, nz - pos.z).normalize();
+      const up = pos.clone().normalize(); // outward from cube
+      const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+      const correctedUp = new THREE.Vector3().crossVectors(right, forward).normalize();
+      const m = new THREE.Matrix4().makeBasis(right, correctedUp, forward.negate());
+      flock.group.quaternion.setFromRotationMatrix(m);
       // Visibility + wing flapping
       for (const bird of flock.birds) {
         const bmat = bird.material as THREE.MeshBasicMaterial;
