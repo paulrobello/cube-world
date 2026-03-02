@@ -354,8 +354,8 @@ export class Environment {
     (this.skyMat.uniforms.uBotColor.value as THREE.Color).copy(botNight).lerp(botDay, t);
 
     // === Scene lights ===
-    ambientLight.intensity = THREE.MathUtils.lerp(0.08, 0.5, t);
-    ambientLight.color.copy(new THREE.Color(0x223344).lerp(new THREE.Color(0xffffff), t));
+    ambientLight.intensity = THREE.MathUtils.lerp(0.2, 0.5, t);
+    ambientLight.color.copy(new THREE.Color(0x334466).lerp(new THREE.Color(0xffffff), t));
     dirLight.intensity = THREE.MathUtils.lerp(0.05, 1.0, t);
     dirLight.position.copy(this.sun.position).normalize().multiplyScalar(8);
     dirLight.color.copy(new THREE.Color(0x334466).lerp(new THREE.Color(0xffffff), t));
