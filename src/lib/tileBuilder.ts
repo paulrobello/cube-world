@@ -1611,24 +1611,26 @@ function createHouse(g: THREE.Group): void {
     }
   }
 
-  // Fence (35% chance)
+  // Fence (35% chance) — split into two segments with gap for walkway
   if (Math.random() < 0.35) {
     const fenceColor = Math.random() > 0.5 ? 0xeeeeee : 0x886644;
     const fenceMat = new THREE.MeshLambertMaterial({ color: fenceColor });
     const fenceZ = 0.44;
     const fenceH = 0.035;
-    const postCount = 8 + Math.floor(Math.random() * 5);
-    const fenceSpan = 0.8;
-    // Horizontal rail
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(fenceSpan, 0.004, 0.004), fenceMat);
-    rail.position.set(0, fenceH * 0.7, fenceZ);
-    g.add(rail);
-    // Posts
-    for (let i = 0; i <= postCount; i++) {
-      const px = -fenceSpan / 2 + (fenceSpan / postCount) * i;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.005, fenceH, 0.005), fenceMat);
-      post.position.set(px, fenceH / 2, fenceZ);
-      g.add(post);
+    const gapHalf = 0.08; // half-width of walkway gap
+    const segLen = 0.4 - gapHalf; // each side segment
+    const postsPerSeg = 4;
+    for (const side of [-1, 1]) {
+      const cx = side * (gapHalf + segLen / 2);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.004, 0.004), fenceMat);
+      rail.position.set(cx, fenceH * 0.7, fenceZ);
+      g.add(rail);
+      for (let i = 0; i <= postsPerSeg; i++) {
+        const px = cx - segLen / 2 + (segLen / postsPerSeg) * i;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.005, fenceH, 0.005), fenceMat);
+        post.position.set(px, fenceH / 2, fenceZ);
+        g.add(post);
+      }
     }
   }
 
