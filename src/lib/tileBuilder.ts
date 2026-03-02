@@ -2671,104 +2671,87 @@ function createGolf(): THREE.Group {
   // Light green fairway base
   g.add(createBasePlane(0x5aaa5a));
 
-  // Darker rough patches around edges (keep within ±0.4)
-  const roughMat = new THREE.MeshLambertMaterial({ color: 0x3a7a3a });
-  for (let i = 0; i < 4; i++) {
-    const rx = (Math.random() - 0.5) * 0.6;
-    const rz = (Math.random() - 0.5) * 0.6;
-    const rSize = 0.04 + Math.random() * 0.05;
-    const rough = new THREE.Mesh(new THREE.CircleGeometry(rSize, 8), roughMat);
-    rough.rotation.x = -Math.PI / 2;
-    rough.position.set(rx, 0.001, rz);
-    g.add(rough);
-  }
-
-  // Putting green (lighter circle)
+  // Putting green (lighter circle) — center-right
   const greenMat = new THREE.MeshLambertMaterial({ color: 0x66cc66 });
-  const green = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), greenMat);
+  const green = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), greenMat);
   green.rotation.x = -Math.PI / 2;
-  green.position.set(0.05, 0.002, 0.05);
+  green.position.set(0.08, 0.002, 0.08);
   g.add(green);
 
-  // Hole (dark circle)
-  const holeMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.012, 8), holeMat);
+  // Hole
+  const hole = new THREE.Mesh(
+    new THREE.CircleGeometry(0.008, 8),
+    new THREE.MeshLambertMaterial({ color: 0x111111 })
+  );
   hole.rotation.x = -Math.PI / 2;
-  hole.position.set(0.05, 0.003, 0.05);
+  hole.position.set(0.08, 0.003, 0.08);
   g.add(hole);
 
   // Flag pin
-  const pinMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.12, 4), pinMat);
-  pin.position.set(0.05, 0.06, 0.05);
+  const pin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.002, 0.002, 0.1, 4),
+    new THREE.MeshLambertMaterial({ color: 0xcccccc })
+  );
+  pin.position.set(0.08, 0.05, 0.08);
   g.add(pin);
 
-  // Flag (red triangle)
+  // Flag
   const flagShape = new THREE.Shape();
   flagShape.moveTo(0, 0);
-  flagShape.lineTo(0.03, 0.012);
-  flagShape.lineTo(0, 0.024);
-  flagShape.lineTo(0, 0);
-  const flagGeo = new THREE.ShapeGeometry(flagShape);
-  const flagMat = new THREE.MeshLambertMaterial({ color: 0xdd2222, side: THREE.DoubleSide });
-  const flag = new THREE.Mesh(flagGeo, flagMat);
-  flag.position.set(0.05, 0.1, 0.05);
+  flagShape.lineTo(0.025, 0.01);
+  flagShape.lineTo(0, 0.02);
+  const flag = new THREE.Mesh(
+    new THREE.ShapeGeometry(flagShape),
+    new THREE.MeshLambertMaterial({ color: 0xdd2222, side: THREE.DoubleSide })
+  );
+  flag.position.set(0.08, 0.08, 0.08);
   g.add(flag);
 
-  // Sand bunker — recessed with raised lip
-  const bunkerX = -0.15, bunkerZ = 0.1;
-  // Lip (raised edge)
+  // Sand bunker — small, top-left
   const lipMat = new THREE.MeshLambertMaterial({ color: 0x5a9a5a });
-  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.015, 12), lipMat);
-  lip.position.set(bunkerX, 0.007, bunkerZ);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.01, 10), lipMat);
+  lip.position.set(-0.12, 0.005, -0.12);
   g.add(lip);
-  // Sand fill (slightly lower)
-  const sandMat = new THREE.MeshLambertMaterial({ color: 0xddcc88, });
-  const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.008, 12), sandMat);
-  sand.position.set(bunkerX, 0.004, bunkerZ);
+  const sandMat = new THREE.MeshLambertMaterial({ color: 0xddcc88 });
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 10), sandMat);
+  sand.position.set(-0.12, 0.003, -0.12);
   g.add(sand);
-  // Sand texture bumps
-  for (let i = 0; i < 5; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.random() * 0.04;
-    const bump = new THREE.Mesh(
-      new THREE.SphereGeometry(0.008 + Math.random() * 0.006, 5, 3, 0, Math.PI * 2, 0, Math.PI / 2),
-      sandMat
-    );
-    bump.position.set(bunkerX + Math.cos(a) * r, 0.008, bunkerZ + Math.sin(a) * r);
-    g.add(bump);
-  }
 
-  // Water hazard — like a mini pond
-  const waterX = -0.2, waterZ = -0.15;
-  // Shore ring
+  // Water hazard — small, bottom-left
   const shoreMat = new THREE.MeshLambertMaterial({ color: 0x6a8a5a });
-  const shore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.012, 12), shoreMat);
-  shore.position.set(waterX, 0.006, waterZ);
+  const shore = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.008, 10), shoreMat);
+  shore.position.set(-0.15, 0.004, 0.15);
   g.add(shore);
-  // Water surface
   const waterMat = new THREE.MeshPhysicalMaterial({
     color: 0x2266aa, clearcoat: 1.0, roughness: 0.05,
     metalness: 0.15, transparent: true, opacity: 0.8,
   });
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 12), waterMat);
-  water.position.set(waterX, 0.007, waterZ);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.005, 10), waterMat);
+  water.position.set(-0.15, 0.005, 0.15);
   pondMeshes.push(water);
   g.add(water);
 
-  // A couple of small trees near edges
-  for (const [tx, tz] of [[0.3, -0.25], [-0.3, 0.25]] as [number, number][]) {
-    const tree = createDeciduousTree(false);
-    tree.scale.setScalar(0.25 + Math.random() * 0.1);
-    tree.position.set(tx, 0, tz);
-    g.add(tree);
-  }
+  // One small tree in corner
+  const tree = createDeciduousTree(false);
+  tree.scale.setScalar(0.18);
+  tree.position.set(0.3, 0, -0.3);
+  g.add(tree);
 
-  // Golf ball on fairway
-  const ballMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 6), ballMat);
-  ball.position.set(-0.08, 0.006, -0.05);
+  // Golf ball
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.005, 6, 6),
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
+  );
+  ball.position.set(-0.05, 0.005, 0);
   g.add(ball);
+
+  // Grass blades on fairway
+  for (let i = 0; i < 20; i++) {
+    const blade = createGrassBlade();
+    blade.position.set((Math.random() - 0.5) * 0.7, 0, (Math.random() - 0.5) * 0.7);
+    blade.rotation.y = Math.random() * Math.PI;
+    g.add(blade);
+  }
 
   return g;
 }
