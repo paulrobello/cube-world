@@ -1848,7 +1848,7 @@ function addPlayground(g: THREE.Group, ox: number, oz: number): void {
   const slideGeo = new THREE.BoxGeometry(0.03, 0.003, 0.1);
   const slide = new THREE.Mesh(slideGeo, redMat);
   slide.position.set(ox, 0.035, oz + 0.08);
-  slide.rotation.x = 0.25;
+  slide.rotation.x = 0.55;
   g.add(slide);
 
   // Tiny seesaw nearby
