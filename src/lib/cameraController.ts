@@ -11,6 +11,9 @@ export class CameraController {
     this.camera = camera;
   }
 
+  /** Smoothed travel direction for follow cam (persists across frames) */
+  private _followTravelDir = new THREE.Vector3(0, 0, 1);
+
   update(
     dt: number,
     carPos: THREE.Vector3,
@@ -20,7 +23,7 @@ export class CameraController {
   ): void {
     switch (this.mode) {
       case "follow":
-        this.updateFollow(carPos, cameraDistance, faceNormal);
+        this.updateFollow(carPos, cameraDistance, faceNormal, travelDir);
         break;
       case "topdown":
         this.updateTopDown(carPos, cameraDistance, travelDir);
@@ -36,20 +39,19 @@ export class CameraController {
 
   private _followUp = new THREE.Vector3(0, 1, 0);
 
-  private updateFollow(carPos: THREE.Vector3, dist: number, faceNormal: THREE.Vector3): void {
-    // Smoothly track the face normal for the up vector
+  private updateFollow(carPos: THREE.Vector3, dist: number, faceNormal: THREE.Vector3, travelDir: THREE.Vector3): void {
+    // Smoothly track face normal and travel direction
     this._followUp.lerp(faceNormal, 0.04).normalize();
+    this._followTravelDir.lerp(travelDir, 0.04).normalize();
 
     if (carPos.lengthSq() > 0.01) {
-      const carDir = carPos.clone().normalize();
-      // Camera sits behind/above the car: offset along face normal
-      const targetCamPos = carDir
-        .clone()
-        .add(this._followUp.clone().multiplyScalar(0.5))
+      // Camera behind the car (opposite travel dir), raised along face normal
+      const targetCamPos = carPos.clone()
+        .add(this._followTravelDir.clone().multiplyScalar(-1.5))
+        .add(this._followUp.clone().multiplyScalar(1.0))
         .normalize()
         .multiplyScalar(dist);
       this.camera.position.lerp(targetCamPos, 0.03);
-      // Keep on sphere
       this.camera.position.normalize().multiplyScalar(dist);
     }
 
