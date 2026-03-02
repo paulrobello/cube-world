@@ -74,9 +74,12 @@ export function buildTileMesh(tile: Tile): THREE.Group {
     case "trees":
       group.add(createTrees());
       break;
-    case "building":
-      group.add(createBuilding());
+    case "building": {
+      const roadAngle = -THREE.MathUtils.degToRad(tile.rotation);
+      group.add(createBuilding(roadAngle));
+      tile.rotation = 0; // already handled inside createBuilding
       break;
+    }
     case "pond":
       group.add(createPond());
       break;
@@ -95,9 +98,12 @@ export function buildTileMesh(tile: Tile): THREE.Group {
     case "cemetery":
       group.add(createCemetery());
       break;
-    case "school":
-      group.add(createSchool());
+    case "school": {
+      const roadAngle = -THREE.MathUtils.degToRad(tile.rotation);
+      group.add(createSchool(roadAngle));
+      tile.rotation = 0;
       break;
+    }
     case "golf":
       group.add(createGolf());
       break;
@@ -847,22 +853,25 @@ function createBush(): THREE.Group {
 
 // ==================== BUILDING TILES ====================
 
-function createBuilding(): THREE.Group {
+function createBuilding(roadAngle: number): THREE.Group {
   const g = new THREE.Group();
   g.add(createBasePlane(0x888888));
 
   // Decide: commercial building or residential house
   const isHouse = Math.random() > 0.5;
 
+  // Wrap all content so we can rotate to face the road
+  const content = new THREE.Group();
   if (isHouse) {
-    // House front faces +Z; rotate 180° so it faces -Z like commercial
-    const houseWrap = new THREE.Group();
-    createHouse(houseWrap);
-    houseWrap.rotation.y = Math.PI;
-    g.add(houseWrap);
+    createHouse(content);
+    // House front is +Z, so rotate 180° + roadAngle
+    content.rotation.y = Math.PI + roadAngle;
   } else {
-    createCommercialBuilding(g);
+    createCommercialBuilding(content);
+    // Commercial front is -Z, just apply roadAngle
+    content.rotation.y = roadAngle;
   }
+  g.add(content);
 
   return g;
 }
@@ -2807,14 +2816,14 @@ function createCemetery(): THREE.Group {
 // =====================================================================
 // SCHOOL TILE
 // =====================================================================
-function createSchool(): THREE.Group {
+function createSchool(roadAngle: number): THREE.Group {
   const g = new THREE.Group();
   // Grass base
   g.add(createBasePlane(0x4a7c59));
 
-  // Wrap content in sub-group rotated 180° so front faces -Z (matches commercial building convention)
+  // School front faces +Z; rotate 180° + roadAngle to face the road
   const content = new THREE.Group();
-  content.rotation.y = Math.PI;
+  content.rotation.y = Math.PI + roadAngle;
   g.add(content);
 
   // School building (brick red)
