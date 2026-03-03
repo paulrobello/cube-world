@@ -639,6 +639,21 @@ const poiBtn = makeBtn(poiMarkersVisible ? "📍 POI Markers" : "❌ POI Markers
 });
 panelBody.appendChild(poiBtn);
 
+// --- GitHub link ---
+const ghLink = document.createElement("a");
+ghLink.href = "https://github.com/paulrobello/cube-world";
+ghLink.target = "_blank";
+ghLink.rel = "noopener noreferrer";
+ghLink.textContent = "⭐ GitHub";
+ghLink.style.cssText = `
+  display: block; text-align: center; color: #aaa; font-size: 11px;
+  text-decoration: none; padding: 8px 14px; border-top: 1px solid rgba(255,255,255,0.1);
+  transition: color 0.15s;
+`;
+ghLink.addEventListener("mouseenter", () => (ghLink.style.color = "#fff"));
+ghLink.addEventListener("mouseleave", () => (ghLink.style.color = "#aaa"));
+panel.appendChild(ghLink);
+
 document.body.appendChild(panel);
 
 // Init audio on first user interaction
