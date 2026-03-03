@@ -629,6 +629,16 @@ const freshenerBtn = makeBtn(freshenerEnabled ? "🌲 Freshener" : "❌ Freshene
 });
 panelBody.appendChild(freshenerBtn);
 
+let poiMarkersVisible = localStorage.getItem("cw-poi-markers") !== "false";
+destinationGroup.visible = poiMarkersVisible;
+const poiBtn = makeBtn(poiMarkersVisible ? "📍 POI Markers" : "❌ POI Markers", () => {
+  poiMarkersVisible = !poiMarkersVisible;
+  destinationGroup.visible = poiMarkersVisible;
+  localStorage.setItem("cw-poi-markers", String(poiMarkersVisible));
+  poiBtn.textContent = poiMarkersVisible ? "📍 POI Markers" : "❌ POI Markers";
+});
+panelBody.appendChild(poiBtn);
+
 document.body.appendChild(panel);
 
 // Init audio on first user interaction
