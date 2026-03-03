@@ -866,12 +866,12 @@ function createBuilding(roadAngle: number): THREE.Group {
   const content = new THREE.Group();
   if (isHouse) {
     createHouse(content);
-    // House front is +Z, so rotate 180° + roadAngle
-    content.rotation.y = Math.PI + roadAngle;
+    // roadAngle already points toward the road; house front is +Z so add π to face it
+    content.rotation.y = roadAngle;
   } else {
     createCommercialBuilding(content);
-    // Commercial front is -Z, just apply roadAngle
-    content.rotation.y = roadAngle;
+    // Commercial front is -Z, offset by π from roadAngle
+    content.rotation.y = Math.PI + roadAngle;
   }
   g.add(content);
 
@@ -2837,9 +2837,9 @@ function createSchool(roadAngle: number): THREE.Group {
   // Grass base
   g.add(createBasePlane(0x4a7c59));
 
-  // School front faces +Z; rotate 180° + roadAngle to face the road
+  // School front faces +Z; roadAngle points toward road
   const content = new THREE.Group();
-  content.rotation.y = Math.PI + roadAngle;
+  content.rotation.y = roadAngle;
   g.add(content);
 
   // School building (brick red)
