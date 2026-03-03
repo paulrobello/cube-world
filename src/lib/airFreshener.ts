@@ -38,6 +38,7 @@ export class AirFreshener {
         side: THREE.DoubleSide,
         depthTest: false,
         depthWrite: false,
+        transparent: false,
       });
       return m;
     };
@@ -56,7 +57,7 @@ export class AirFreshener {
     shape.lineTo(-0.015, -0.03);
     shape.lineTo(0.015, -0.03);
     shape.closePath();
-    const tree = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(0x2d8c3c));
+    const tree = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(0x1a5e28));
     setOrder(tree);
     tree.position.y = -0.12;
     this.pivot.add(tree);
