@@ -50,7 +50,9 @@ Built with [Three.js](https://threejs.org/) and TypeScript. Runs entirely in the
 
 ## Screenshots
 
-*Coming soon*
+| Day Mode | Scenery | Night Mode |
+|----------|---------|------------|
+| ![Day Overview](screenshots/day-overview.png) | ![Day Scenery](screenshots/day-scenery.png) | ![Night Mode](screenshots/night-mode.png) |
 
 ## Prerequisites
 
