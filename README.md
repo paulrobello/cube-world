@@ -21,7 +21,7 @@
 
 ## About
 
-Cube World is a procedurally generated 3D driving experience on the surface of a Rubik's cube. A tiny car navigates an interconnected road network that spans all six faces of a cube, while Rubik's-style slice rotations dynamically reshape the world around it.
+Cube World is a procedurally generated 3D driving experience on the surface of a cube. A tiny car navigates an interconnected road network that spans all six faces, while periodic slice rotations instantly rearrange tiles between faces, reshaping the world around it.
 
 Built with [Three.js](https://threejs.org/) and TypeScript. Runs entirely in the browser — no server required.
 
@@ -30,12 +30,12 @@ Built with [Three.js](https://threejs.org/) and TypeScript. Runs entirely in the
 ## Features
 
 - **Multi-Face Road Network** — Procedurally generated roads that wrap seamlessly across all 6 cube faces
-- **Rubik's Slice Rotations** — Automatic slice rotations that rearrange the world while the car drives
+- **Slice Rotations** — Periodic rotations instantly move rows/columns of tiles between faces, rearranging the world while the car drives
 - **Day/Night Cycle** — Dynamic lighting with sunrise, sunset, street lights, and glowing windows
 - **Multiple Camera Modes** — Follow cam, top-down, cinematic, and hood cam with air freshener
 - **Destination System** — Visit POI markers scattered across the cube for points
 - **Ambient Audio** — Engine sounds, wind, and environmental audio
-- **Crash & Scramble** — Car crashes on non-road tiles trigger a dramatic cube scramble and reset
+- **Crash & Reset** — Landing on a non-road tile after a rotation triggers a particle burst, a brief tumble animation, and a full world regeneration
 - **Rich Scenery** — Buildings, houses, schools, parks, farms, ponds with ducks, cemeteries with ghosts, construction sites, golf courses, and more
 - **Smart Building Orientation** — Buildings and schools face adjacent roads automatically
 - **Particle Effects** — Chimney smoke, fountain spray, and atmospheric particles
@@ -112,8 +112,8 @@ All preferences are saved to localStorage.
 2. **Tile Classification** — Road tiles are classified as straight, turn, T-junction, or crossroads based on entry/exit directions
 3. **Scenery Placement** — Non-road tiles are filled with randomized scenery (buildings, parks, farms, etc.) that automatically orient to face adjacent roads
 4. **Car Navigation** — The car follows the road path, wrapping between cube faces with smooth orientation transitions
-5. **Slice Rotations** — Periodic Rubik's-style rotations move rows/columns of tiles between faces, with tile orientations adjusted to maintain visual consistency
-6. **Crash Detection** — After each rotation, the car checks if it's still on a road tile; if not, the cube scrambles and the car resets
+5. **Slice Rotations** — Periodic rotations instantly move rows/columns of tiles between faces, adjusting tile orientations, building facing directions, and the car's position and heading as needed
+6. **Crash Detection** — After each rotation, the car checks if it's still on a road tile; if not, a particle burst fires, the cube spins briefly as a visual reset cue, and the world regenerates from scratch
 
 ## Tech Stack
 
