@@ -104,7 +104,12 @@ export function buildTileMesh(tile: Tile): THREE.Group {
   }
 
   group.userData.tileType = tile.type;
-  group.rotation.y = -THREE.MathUtils.degToRad(tile.rotation);
+  // Buildings and schools use roadAngle for orientation (applied inside createBuilding/createSchool).
+  // Don't also apply tile.rotation or they get double-rotated.
+  const usesRoadAngle = tile.type === "building" || tile.type === "school";
+  if (!usesRoadAngle) {
+    group.rotation.y = -THREE.MathUtils.degToRad(tile.rotation);
+  }
   return group;
 }
 
