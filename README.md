@@ -52,7 +52,7 @@ Built with [Three.js](https://threejs.org/) and TypeScript. Runs entirely in the
 
 | Day Mode | Scenery | Night Mode |
 |----------|---------|------------|
-| ![Day Overview](screenshots/day-overview.png) | ![Day Scenery](screenshots/day-scenery.png) | ![Night Mode](screenshots/night-mode.png) |
+| ![Day Overview](https://raw.githubusercontent.com/paulrobello/cube-world/main/screenshots/day-overview.png) | ![Day Scenery](https://raw.githubusercontent.com/paulrobello/cube-world/main/screenshots/day-scenery.png) | ![Night Mode](https://raw.githubusercontent.com/paulrobello/cube-world/main/screenshots/night-mode.png) |
 
 ## Prerequisites
 
