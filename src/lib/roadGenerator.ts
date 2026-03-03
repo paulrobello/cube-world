@@ -617,10 +617,10 @@ export function pathToFaceGrids(path: PathNode[]): Record<FaceId, FaceGrid> {
         const hasRoadE = c < 2 && isRoad(grids[f][r][c + 1].type);
         const hasRoadW = c > 0 && isRoad(grids[f][r][c - 1].type);
         // Default front faces -Z (north). Rotate to face the road.
-        if (hasRoadS) tile.rotation = 180;
-        else if (hasRoadE) tile.rotation = 270;
-        else if (hasRoadW) tile.rotation = 90;
-        else if (hasRoadN) tile.rotation = 0;
+        if (hasRoadS) { tile.rotation = 180; tile.roadAngle = Math.PI; }
+        else if (hasRoadE) { tile.rotation = 270; tile.roadAngle = -Math.PI / 2; }
+        else if (hasRoadW) { tile.rotation = 90; tile.roadAngle = Math.PI / 2; }
+        else if (hasRoadN) { tile.rotation = 0; tile.roadAngle = 0; }
         // If multiple roads, prefer south (front of building faces street)
       }
     }

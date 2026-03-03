@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { FaceId, FaceGrid, Tile } from "./types";
 import { generateRoadPath, pathToFaceGrids, PathNode } from "./roadGenerator";
 
@@ -118,14 +119,21 @@ export class CubeState {
   /** Rotate a face 90° CW (dir=1) or CCW (dir=-1) */
   private rotateFace(face: FaceId, dir: 1 | -1): void {
     const g = this.faces[face];
-    const copy: Tile[][] = g.map(row => [...row]);
+    const copy: Tile[][] = g.map(row => row.map(t => ({ ...t })));
 
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 3; c++) {
+        const tile = copy[r][c];
+        // Adjust the tile's logical rotation to account for the face rotation
+        const rotDelta = dir === 1 ? 90 : -90;
+        tile.rotation = ((tile.rotation + rotDelta) % 360 + 360) % 360;
+        if (tile.roadAngle !== undefined) {
+          tile.roadAngle = tile.roadAngle - THREE.MathUtils.degToRad(rotDelta);
+        }
         if (dir === 1) {
-          g[c][2 - r] = copy[r][c];
+          g[c][2 - r] = tile;
         } else {
-          g[2 - c][r] = copy[r][c];
+          g[2 - c][r] = tile;
         }
       }
     }
