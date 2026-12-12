@@ -49,9 +49,9 @@ Camera modes: follow, top-down, cinematic orbit, and a hood cam with an optional
 
 ### Stack
 
-- Three.js r183
-- TypeScript 5.9
-- Vite 7
+- Three.js r187
+- TypeScript 7.0
+- Vite 8
 - GitHub Pages for hosting
 
 The whole thing is client-side. No canvas 2D tricks — everything is Three.js geometry and materials.

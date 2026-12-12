@@ -56,7 +56,7 @@ Built with [Three.js](https://threejs.org/) and TypeScript. Runs entirely in the
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 18+ (for local development)
+- [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (for local development)
 
 ## Running Locally
 
@@ -119,9 +119,9 @@ All preferences are saved to localStorage.
 
 | Component | Technology |
 |-----------|------------|
-| 3D Engine | [Three.js](https://threejs.org/) r183 |
-| Language | TypeScript 5.9 |
-| Bundler | [Vite](https://vitejs.dev/) 7 |
+| 3D Engine | [Three.js](https://threejs.org/) r187 |
+| Language | TypeScript 7.0 |
+| Bundler | [Vite](https://vitejs.dev/) 8 |
 | Deployment | GitHub Pages (CI/CD) |
 
 ## Contributing

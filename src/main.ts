@@ -325,12 +325,13 @@ async function triggerCrash(): Promise<void> {
 }
 
 // ===== Animation loop =====
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
 
 function animate(): void {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.1);
-  const elapsed = clock.elapsedTime;
+  timer.update();
+  const dt = Math.min(timer.getDelta(), 0.1);
+  const elapsed = timer.getElapsed();
 
   // Day/night always updates
   environment.update(dt, elapsed, ambientLight, dirLight, fillLight);
